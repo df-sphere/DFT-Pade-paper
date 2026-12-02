@@ -1,0 +1,549 @@
+\newcommand{\papertitle}{A compact, bounded exchange functional on nonlocal density descriptors, trained through its exact functional derivative}
+% First manuscript draft, 2026-12-02.
+% REVTeX 4.2 working manuscript format for a DFT functional paper.
+% Final submission formatting can follow the invited issue's requirements.
+% Section plan: PAPER.txt; supervisor handoff: 01_framing.md--04_paper_outline.md.
+\documentclass[aps,prb,reprint,amsmath,amssymb,showkeys]{revtex4-2}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{1.5em}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\bx}{\vec{x}}
+\newcommand{\bu}{\vec{u}}
+\newcommand{\bz}{\vec{z}}
+\newcommand{\br}{\vec{r}}
+\newcommand{\pending}{Pending}
+\newcommand{\Ex}{E_{\mathrm{x}}}
+\newcommand{\vx}{v_{\mathrm{x}}}
+\begin{document}
+\title{A compact, bounded exchange functional on nonlocal density descriptors, trained through its exact functional derivative}
+\author{[Authors and affiliations to be confirmed]}
+\date{First manuscript draft --- 2 December 2026}
+\begin{abstract}
+Accurate exchange-energy fitting does not by itself establish transfer to new
+systems or reliable self-consistent electronic structure. We formulate a compact
+exchange functional as a bounded, pole-free rational correction to Perdew--Burke--
+Ernzerhof exchange. Its inputs combine the density and its gradient with nonlocal
+neighborhood invariants, while small neural networks condition the rational
+coefficients on density-derived inhomogeneity measures. The potential is obtained
+from the complete functional derivative of the same energy, including all
+descriptor and conditioning dependencies. Training combines integrated exchange
+energies with optimized-effective-potential response information for closed-shell
+pseudopotential atoms. An archived saved-density comparison illustrates the need
+to distinguish fitting from transfer: a fixed wavelet expansion has a training
+mean absolute error of $7.93\times10^{-5}$ millihartree but a development-validation
+error of $258.70$ millihartree, whereas the retained twenty-component HSMP rational
+model gives $3.59$ and $14.76$ millihartree, respectively. We establish a common
+evaluation framework for HSMP and SIMPLE descriptors, coefficient conditioning,
+functional form, and derivative supervision. Finite-window conditioning is
+introduced to address coupling between separated fragments. The localized-model
+comparisons and final self-consistent benchmark remain to be completed; this draft
+states their protocols without assigning unmeasured accuracy or stability gains.
+\end{abstract}
+\keywords{density functional theory; exchange functional;
+nonlocal descriptors; rational approximation; optimized effective potential;
+self-consistent field}
+\maketitle
+
+\section{Introduction}\label{sec:introduction}
+
+Density functional theory expresses the ground-state electronic problem in terms
+of the density, while the Kohn--Sham construction provides a practical route to
+its solution through auxiliary single-particle equations\cite{hk,ks}. The
+exchange-correlation approximation determines both an energy and a potential.
+These two roles impose distinct demands on a learned model: it must reproduce
+reference energies and provide density derivatives that remain useful as the
+self-consistent field (SCF) iteration changes the density.
+
+Nonlocal descriptors offer information about the density environment beyond
+semilocal variables. CIDER demonstrates how nonlocal features and exact scaling
+constraints can be combined in learned exchange models, with subsequent work
+extending the approach to molecular and solid-state applications\cite{cider22,cider24}.
+NeuralXC and differentiable Kohn--Sham models provide complementary approaches
+to learning electronic energy corrections and incorporating density or
+self-consistency information\cite{neuralxc,diffdft,ksreg}. These developments
+motivate a question beyond the achievable fitting error: which choices of
+representation, functional form, and supervision control the behavior of a
+learned functional when it is used variationally?
+
+Here we study a bounded rational correction to PBE exchange\cite{pbe}.
+The model combines a small polynomial basis with nonlocal density descriptors
+and density-conditioned coefficients. This construction separates three choices
+that can be compared within one derivative-consistent implementation: the
+descriptor family, the energy mapping, and the information used to condition
+its coefficients. HSMP and SIMPLE therefore enter as alternative descriptor
+families in a common functional, rather than as unrelated end-to-end models.
+Their comparison includes both conditioned and unconditioned coefficients.
+
+The present scope is exchange-only electronic structure for closed-shell
+pseudopotential atoms. We distinguish exchange errors on saved reference
+densities from errors at each functional's own SCF state, and retain independent
+Hartree--Fock (HF) total energies as the primary self-consistent accuracy target.
+The framework also exposes a structural limitation of whole-system coefficient
+conditioning: separated, chemically different fragments can remain coupled
+through a shared density average. A finite-window construction addresses this
+mechanism and provides a concrete test of accuracy versus locality.
+
+\section{Descriptors and functional form}\label{sec:functional}
+
+\subsection{Neighborhood invariants and preprocessing}\label{sec:descriptors}
+
+Let $n(\br)$ denote the spin-unpolarized electron density and
+$\sigma(\br)=|\nabla n(\br)|^2$. The HSMP representation used here contains
+monopole, squared dipole, and squared traceless-quadrupole invariants within
+balls of radii $R=0.5,1.0,1.5,2.0,2.5,3.0$ bohr. Define the normalized
+density-weighted moment
+\begin{equation}
+ \langle f\rangle_R(\br)=\frac{1}{V_R}
+ \int_{|\vec{a}|<R} n(\br+\vec{a})f(\vec{a}/R)\,\dd^3a.
+\end{equation}
+Here $V_R=4\pi R^3/3$. With $\vec{s}=\vec{a}/R$, the invariants are
+\begin{align}
+ M_R&=\langle1\rangle_R, & \vec{d}_R&=\langle\vec{s}\rangle_R,\nonumber\\
+ Q_R&=\langle3\vec{s}\vec{s}^{\mathrm T}
+                  -|\vec{s}|^2I\rangle_R,\nonumber\\
+ S_{1,R}&=\vec{d}_R\cdot\vec{d}_R,
+ &S_{2,R}&=Q_R:Q_R.
+ \label{eq:moments}
+\end{align}
+These eighteen nonlocal invariants, together with $n$ and $\sigma$, form the
+twenty-dimensional input $\bx$. The radial implementation evaluates the same
+three-dimensional neighborhood integrals for a spherical density.
+
+Each input is standardized using training-set statistics and then transformed
+by a frozen principal-component analysis (PCA):
+\begin{equation}
+ \bu=U_K^{\mathrm T}
+ \left[\frac{\bx-\vec{\mu}}{\vec{s}}
+       -\vec{\mu}_{\mathrm{PCA}}\right].
+ \label{eq:pca}
+\end{equation}
+Division is componentwise. The retained implementations do not divide the PCA
+coordinates by their eigenvalue scales; this is not PCA whitening. HSMP20 uses
+all twenty components, whereas HSMP6 retains the first six components of the
+same transformation. Both models require all twenty original inputs.
+
+SIMPLE supplies an alternative descriptor family with adaptive neighborhood
+scales (Medford and Suryanarayana, in preparation). The comparison replaces the
+descriptor inputs while retaining the downstream functional and training
+protocol. Its purpose is to measure the effect of descriptor choice and its
+interaction with coefficient conditioning. The derivation of SIMPLE is outside
+the scope of this paper; the final numerical specification of the selected
+SIMPLE variant will accompany the controlled comparison.
+
+\subsection{A bounded, pole-free correction}\label{sec:rational}
+
+In atomic units, write the exchange functional as
+\begin{equation}
+ \Ex^\theta[n]=\int e_{\mathrm{x}}^{\mathrm{LDA}}(n)
+       \left[F_{\mathrm{x}}^{\mathrm{PBE}}(n,\sigma)
+                   +\Delta F_{\mathrm{x}}^\theta(\bu,\bz)\right]\dd^3r.
+ \label{eq:energy}
+\end{equation}
+The implementation uses $\bar n=n+\epsilon_n$, with
+$\epsilon_n=10^{-18}$ in atomic density units, in the fractional powers:
+\begin{align}
+ e_{\mathrm{x}}^{\mathrm{LDA}}&=-C_{\mathrm{x}}n\bar n^{1/3},
+ & C_{\mathrm{x}}&=\frac34\left(\frac3\pi\right)^{1/3},\nonumber\\
+ D&=4(3\pi^2)^{2/3}\bar n^{8/3},
+ &t&=\frac{\sigma}{\sigma+D},\nonumber\\
+ F_{\mathrm{x}}^{\mathrm{PBE}}&=1+
+       \frac{\kappa\mu\sigma}{\kappa D+\mu\sigma}.
+ \label{eq:baseline}
+\end{align}
+Here $\kappa=0.804$ and $\mu=0.2195149727645171$. The learned correction is
+\begin{equation}
+ \Delta F_{\mathrm{x}}^\theta=
+ \frac12 t\tanh\!\left(\frac{P_2(\bu,\bz)}{1+R_1(\bu)^2}\right),
+ \label{eq:correction}
+\end{equation}
+where
+\begin{align}
+ P_2(\bu,\bz)&=\sum_{j=1}^{N_P}\phi_j(\bu)p_j^{\mathrm{eff}}(\bz),\nonumber\\
+ R_1(\bu)&=q_0+\sum_{k=1}^{K}q_k u_k,\qquad
+ N_P=\frac{(K+1)(K+2)}{2}.
+ \label{eq:polynomials}
+\end{align}
+The basis $\{\phi_j\}$ contains the constant, linear, and all distinct quadratic
+monomials. The denominator is at least one for real inputs, and
+$|\Delta F_{\mathrm{x}}^\theta|\leq t/2\leq1/2$. At zero density gradient the
+correction vanishes, recovering the regularized PBE exchange baseline. These
+properties constrain the energy expression; they do not alone establish bounds
+on every derivative or convergence of the SCF iteration.
+
+\subsection{Coefficient conditioning and locality}\label{sec:conditioning}
+
+Each numerator coefficient receives a bounded shift,
+\begin{align}
+ p_j^{\mathrm{eff}}(\bz)&=p_j+\frac14\tanh\ell_j(\bz),\nonumber\\
+ \ell_j(\bz)&=\vec{A}_j\cdot\bz+c_j
+   +\sum_{h=1}^{4}V_{jh}\tanh(\vec{B}_{jh}\cdot\bz+b_{jh}).
+ \label{eq:embedding}
+\end{align}
+For two conditioning inputs, each coefficient network has nineteen trainable
+parameters. HSMP20 therefore has $231+21+19(231)=4641$ trainable parameters;
+HSMP6 has $28+7+19(28)=567$. The denominator coefficients are not conditioned.
+Network weights remain fixed during SCF, but their outputs change with the
+density through $\bz$.
+
+The historical global model uses the two density-weighted averages of $t$ and
+$t^2$. Its smooth-tail variant replaces the weight $n$ by
+$h(n)=n^3/(n^2+n_0^2)$, with $n_0=10^{-12}$ in atomic density units:
+\begin{equation}
+ z_a=\frac{\int h(n(\br))t(\br)^a\,\dd^3r}
+           {\int h(n(\br))\,\dd^3r},\qquad a=1,2.
+ \label{eq:global}
+\end{equation}
+This smoothing changes the low-density derivative but retains the global
+dependence. We propose a finite-window replacement,
+\begin{equation}
+ z_a(\br)=
+ \frac{\int K_{R_z}(\vec{a})h(n(\br+\vec{a}))
+                        t(\br+\vec{a})^a\,\dd^3a}
+      {\int K_{R_z}(\vec{a})h(n(\br+\vec{a}))\,\dd^3a},
+ \label{eq:local}
+\end{equation}
+where $K_{R_z}$ has support within radius $R_z$. Equation~\eqref{eq:local}
+specifies the finite-density construction; a numerically defined vacuum limit
+and its derivative must be fixed before fitting. Localization changes the
+functional and requires retraining. Historical global models are retained as
+controls and are not relabeled as localized models.
+
+\subsection{Scope and constraints}
+
+The energy and derivative are defined for spin-unpolarized densities with zero
+correlation contribution. The bounded correction and pole-free denominator are
+explicit architectural properties. Fixed radii in bohr do not enforce the exact
+uniform-coordinate-scaling relation for exchange, and the expression does not
+impose one-electron self-interaction cancellation or the asymptotic exchange
+potential. These constraints are distinct from the fragment-additivity question
+addressed by finite-window conditioning.
+
+\section{Training and evaluation framework}\label{sec:training}
+
+\subsection{Complete functional derivative}
+
+For quadrature weights $W_i$, the discretized energy and potential satisfy
+\begin{equation}
+ \Ex^\theta=\sum_l W_l e_{\mathrm{x},l}^\theta,
+ \qquad
+ v_{\mathrm{x},i}^\theta=
+ \frac{1}{W_i}\frac{\partial\Ex^\theta}{\partial n_i}.
+ \label{eq:derivative}
+\end{equation}
+The derivative includes the density gradient, all neighborhood moments, the
+frozen affine PCA transformation, and the numerator and denominator of the
+conditioning averages. Off-diagonal dependencies are essential: changing one
+density sample changes descriptors at neighboring points, and changes global
+conditioning throughout the domain. Automatic differentiation supplies the
+training derivative; deployment must reproduce the same chain rule through the
+discrete gradient and convolution adjoints. Directional finite differences of
+the scalar energy provide an independent consistency check.
+
+\subsection{Joint energy and potential-response supervision}
+
+The reference exchange energy is the full Fock exchange evaluated on the saved
+exchange-only optimized-effective-potential (EXX-OEP) orbitals. It is distinct
+from the exchange energy at an independently optimized HF state. For atom $A$,
+a response projection $C_A$ acts on the potential and satisfies
+$C_A\vec{1}=0$, removing the arbitrary additive potential constant. The
+retained relative objective is
+\begin{align}
+ \mathcal{L}&=\frac1{N_{\mathrm{tr}}}\sum_A
+ \left[\left(\frac{\Ex^\theta[n_A]-E_{\mathrm{x},A}^{\mathrm{ref}}}{s_{E,A}}\right)^2
+ +\lambda_v\mathcal{L}_{v,A}\right],\label{eq:loss}\\
+ \mathcal{L}_{v,A}&=\frac{\|C_A(v_{\mathrm{x},A}^\theta-v_{\mathrm{x},A}^{\mathrm{ref}})\|_2^2}
+ {s_{v,A}^2},\nonumber\\
+ s_{E,A}&=\max(|E_{\mathrm{x},A}^{\mathrm{ref}}|,1),\nonumber\\
+ s_{v,A}^2&=\max(\|C_Av_{\mathrm{x},A}^{\mathrm{ref}}\|_2^2,10^{-2}),\nonumber
+\end{align}
+with scales expressed in the implementation's atomic units and
+$\lambda_v=0.01$. All parameters receive gradients through the energy and
+potential losses. This training uses saved reference states; it does not unroll
+an SCF calculation. Setting $\lambda_v=0$ defines the energy-only control.
+
+\subsection{Reference data and numerical audits}
+
+The training atoms are He, Ne, Mg, Zn, Kr, Cd, and Hg. Development validation
+uses Be, Ar, Ca, Sr, Pd, Xe, and Ba. All cases use the specified closed-shell
+pseudopotential configurations. The radial reference grid extends to
+$29.25$ bohr and contains $1596$ quadrature points, with
+$W_i=4\pi r_i^2w_i^{(r)}$. Integrated energies and response targets use complete
+grids. Preprocessing is fitted only to training inputs; model selection for a
+declared run must not use development-validation targets.
+
+Reference and model records identify pseudopotentials, electron counts,
+quadrature, numerical tolerances, source versions, and parameter hashes.
+Energy--potential derivative checks precede SCF interpretation. Because the
+development atoms have informed the broader research process, their performance
+is reported as development validation rather than as an untouched blind test.
+
+\subsection{Self-consistent deployment and controlled comparisons}
+
+The radial solver provides a controlled atomic setting. Three-dimensional
+deployment uses the real-space SPARC framework\cite{sparc}, with the learned
+potential inserted consistently into the exchange-only calculation. Models and
+HF references must use matched pseudopotentials and valence configurations.
+Grid, box, and solver convergence are assessed separately from functional error.
+PBEx warm-start and cold-start calculations are identified explicitly.
+
+Each controlled comparison changes one declared design choice while retaining
+the data, initialization policy, loss, and training budget. Parameter counts and
+tuning budgets accompany comparisons whose capacities cannot be exactly matched.
+The primary descriptor and architecture comparisons use the correction in
+Eq.~\eqref{eq:correction} without an additional calibrated multiplier.
+
+\subsection{Three distinct accuracy metrics}
+
+Let $\Phi_\theta$ be the converged orbitals of the learned functional, and
+$\Phi_{\mathrm{HF}}$ those of independent HF. The three signed diagnostics are
+\begin{align}
+ \Delta X^{\mathrm{own}}&=\Ex^\theta[n_{\Phi_\theta}]
+                 -E_{\mathrm{x}}^{\mathrm{Fock}}[\Phi_\theta],\nonumber\\
+ \Delta E^{\mathrm{HF}}&=E_{\mathrm{tot}}^\theta[\Phi_\theta]
+                 -E_{\mathrm{tot}}^{\mathrm{HF}}[\Phi_{\mathrm{HF}}],\nonumber\\
+ \Delta X^{\mathrm{HF}}&=\Ex^\theta[n_{\Phi_\theta}]
+                 -E_{\mathrm{x}}^{\mathrm{Fock}}[\Phi_{\mathrm{HF}}].
+ \label{eq:metrics}
+\end{align}
+Absolute independent-HF total-energy error is the primary SCF criterion; both
+exchange diagnostics are retained. Total energy includes kinetic,
+pseudopotential, Hartree, and exchange contributions, with zero correlation.
+Mean absolute errors (MAEs) are accompanied by per-atom values, convergence
+coverage, iterations, and elapsed time. A PBEx win requires an absolute-error
+reduction exceeding $0.2$ millihartree (mHa). Failed SCFs remain visible in
+coverage, and paired-subset statistics identify the atoms compared.
+
+\section{Results}\label{sec:results}
+
+\subsection{Fitting accuracy and transfer}\label{sec:transfer}
+
+An archived comparison on identical saved reference densities demonstrates a
+large separation between fitting accuracy and transfer to development atoms
+(Table~\ref{tab:saved}). A fixed wavelet expansion with $4320$ fitted coefficients,
+joint energy/OEP supervision, and ridge coefficient $10^{-8}$ achieves a training
+exchange MAE below $10^{-4}$ mHa, while its validation MAE is $258.70$ mHa.
+The retained HSMP20 rational model has a larger training error but a substantially
+smaller validation error in this evaluation. The comparison establishes the
+observed transfer difference between these archived models; it does not isolate
+functional form from capacity, regularization, or training history.
+
+\begin{table}[t]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Archived integrated exchange-energy MAEs on saved EXX-OEP reference
+states, in mHa. These are not errors at independently converged model SCF states.
+The HSMP20 entry uses the historical global model.}
+\label{tab:saved}
+\begin{tabular}{lrr}
+\toprule
+Model & Training & Development\\
+\midrule
+PBE exchange & 43.87769 & 42.19512\\
+HSMP20 rational & 3.59082 & 14.75772\\
+Fixed wavelet & $7.93397\times10^{-5}$ & 258.70162\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The wavelet value is an integrated energy error, not a pointwise energy-density
+error or a total-energy error. Its archived score includes derivative checks
+but no SCF calculation. Thus it motivates transfer testing without establishing
+its self-consistent behavior. Pointwise fitting and SCF accuracy require a
+separate comparison under a common numerical protocol.
+
+\subsection{Radial self-consistent accuracy on fourteen atoms}\label{sec:radial}
+
+The radial benchmark will evaluate the final selected model on all fourteen
+atoms using Eq.~\eqref{eq:metrics}. Training and development results will be
+reported separately against PBEx and the retained global-model control. This
+comparison tests whether improved exchange modeling produces a smaller total
+energy error after the density relaxes. A reduction in only one diagnostic will
+be identified as such. The final localized-model per-atom results, aggregate
+errors, and convergence coverage are pending; historical global-model SCF
+results do not supply these missing entries.
+
+\subsection{HSMP versus SIMPLE: the role of embeddings}\label{sec:comparison}
+
+The central descriptor comparison crosses HSMP and SIMPLE with coefficient
+conditioning switched off or on (Table~\ref{tab:factorial}). Each cell requires
+an independently trained model. In the embedded arms, both descriptor families
+use the same finite-window conditioning policy selected through the locality
+comparison. The unembedded arms fit fixed coefficients; they are not obtained
+by disabling the networks after training.
+
+\begin{table}[t]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Four-model design for separating descriptor and conditioning effects.
+All entries denote pending matched training and SCF evaluations of the selected
+localized-model protocol, not a statement that no historical comparisons exist.}
+\label{tab:factorial}
+\begin{tabular}{lll}
+\toprule
+Descriptors & Fixed coefficients & Local conditioning\\
+\midrule
+HSMP & \pending & \pending\\
+SIMPLE & \pending & \pending\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Comparing rows at fixed conditioning measures the effect of the descriptor
+family. Comparing columns within each row measures the effect of coefficient
+conditioning. Their interaction determines whether one descriptor family
+benefits more strongly from conditioning. Accuracy, convergence, and cost will
+be reported together, with capacity differences stated explicitly. The outcome
+will determine the extent of the SIMPLE discussion and the interpretation of
+adaptive versus fixed neighborhood scales.
+
+\subsection{Functional architecture and training choices}\label{sec:ablations}
+
+The rational mapping will be compared with a multilayer perceptron receiving
+the same descriptor and conditioning information, with a common PBE baseline
+and outer correction bound. Comparable capacity and declared tuning budgets
+are required to attribute a difference to the mapping. The comparison does
+not presume that either form is more accurate.
+
+Separate safeguard tests replace $\tfrac12t\tanh q$ by $\tfrac12tq$, with
+$q=P_2/(1+R_1^2)$, and replace $\tfrac14\tanh\ell_j$ by
+$\tfrac14\ell_j$. These changes preserve the small-input slope while removing
+one bound at a time. The denominator remains pole-free. The energy-only versus
+joint-supervision comparison changes only the response-loss weight under a
+matched training protocol. Final SCF errors, low-density potential behavior,
+and convergence provide the relevant outcomes for these tests; the controlled
+results are pending.
+
+HSMP6 and HSMP20 provide an additional comparison of retained dimension and
+model capacity. Their parameter counts are $567$ and $4641$, respectively,
+but both evaluate the full set of raw neighborhood descriptors. Any runtime
+advantage must therefore be measured end to end. Existing checkpoints have
+different optimization histories and cannot by themselves establish the
+isolated effect of retaining six rather than twenty PCA components.
+
+\subsection{Locality, extensivity, and fragment additivity}\label{sec:locality}
+
+Global conditioning can couple fragments even when their descriptor
+neighborhoods do not overlap. Let $H_A=\int_A h(n)\,\dd^3r$ for fragment $A$.
+For separated fragments $A$ and $B$, Eq.~\eqref{eq:global} gives
+\begin{equation}
+ \bz^{AB}=\frac{H_A\bz^A+H_B\bz^B}{H_A+H_B}.
+\end{equation}
+The coefficients on each fragment are then evaluated at $\bz^{AB}$ rather
+than at its isolated value. Consequently, the additivity defect
+\begin{equation}
+ \Delta_{\mathrm{add}}=Ex[n_A+n_B]-\Ex[n_A]-\Ex[n_B]
+ \label{eq:additivity}
+\end{equation}
+need not vanish with increasing separation. Identical-fragment replication
+preserves the global average and is therefore an implementation control,
+rather than a decisive test of this coupling.
+
+Finite-window conditioning removes direct dependence on remote fragments once
+all neighborhoods relevant to the energy have disjoint fragment support.
+Physical density tails and finite numerical domains require a tolerance-based
+test. The proposed evaluation first uses separated frozen radial densities,
+then examines three-dimensional separated pairs and supercell controls.
+An inhomogeneous-cell test measures the spatial extent of a local perturbation;
+a physical vacancy formation energy is not expected to vanish. The retrained
+accuracy-versus-window-radius curve and numerical additivity defects remain
+pending.
+
+\subsection{Three-dimensional convergence and computational cost}\label{sec:sparc}
+
+Three-dimensional validation tests the complete density-to-energy-to-potential
+path outside the radial representation. Grid and box studies will separate
+discretization effects from errors in the learned functional. Timing reports
+will identify hardware, parallel resources, initialization, convergence criteria,
+and whether PBEx preparation is included. Iteration counts, time per iteration,
+and total elapsed time distinguish expensive potential evaluation from slow
+SCF convergence. Existing atomic deployment work supplies implementation
+experience; a matched benchmark of the final localized models is still pending.
+
+\section{Limitations and outlook}\label{sec:limitations}
+
+The present evidence is limited to closed-shell pseudopotential atoms and does
+not establish transfer to open shells, molecules, or solids. Fixed neighborhood
+radii do not impose uniform coordinate scaling, and localization of the
+coefficient inputs does not repair that constraint. Self-interaction cancellation
+and the asymptotic exchange potential are also not enforced. The development
+set is small and has informed model development, so broader claims require
+an independently reserved test set. The bounded enhancement correction limits
+the energy mapping but does not guarantee bounded derivatives or SCF stability.
+Adaptive locality, spin-dependent extensions, additional exchange baselines,
+and broader independent validation remain natural next tests once the present
+controlled comparisons are complete.
+
+\section{Conclusions}\label{sec:conclusions}
+
+The proposed construction combines a compact rational exchange correction,
+nonlocal descriptors, and a potential obtained from the same energy functional.
+It provides a common setting in which descriptor family, coefficient conditioning,
+functional form, and energy/OEP supervision can be varied and evaluated through
+self-consistent calculations. The archived saved-density comparison demonstrates
+that near-interpolation of training exchange energies can coexist with poor
+development transfer. Global conditioning also admits a direct fragment-coupling
+mechanism, motivating the finite-window formulation. The pending HSMP--SIMPLE
+comparison and final SCF benchmark will determine the accuracy, locality, and
+cost claims of the completed paper.
+
+\section*{Supporting information and reproducibility}
+
+The supporting information will contain full per-atom results, reference and
+derivative audits, descriptor settings, model parameter hashes, and the
+experiment-to-claim record. Table~\ref{tab:saved} is reproduced from the archived
+\textnormal{w16.15v} saved-score evaluation, job \textnormal{6936674}; its wavelet model
+is the \textnormal{energy\_oep} fit at ridge $10^{-8}$ from job \textnormal{6936171}.
+The HSMP20 comparison is the retained \textnormal{w13.4v} model. The score report's
+SHA-256 begins \textnormal{c480e2f5138080ac}. The full report and hashes will accompany
+the reproducibility archive. Wavelet development history and unsuccessful
+branches are supplementary context, separate from the final functional.
+
+\section*{Statements and declarations}
+
+\noindent\textbf{Data and code availability.} Model files, reference manifests,
+and evaluation records are retained in the project archive. A public repository
+or archival identifier has not yet been assigned.\par
+\noindent\textbf{Funding, author contributions, and competing interests.}
+[Statements to be supplied and confirmed by the authors.]\par
+\noindent\textbf{Writing assistance.} This initial manuscript text was prepared
+with assistance from OpenAI Codex using project records and cited literature.
+Scientific interpretation, authorship, and the final text require author review.
+
+\begin{thebibliography}{10}
+\bibitem{hk} P. Hohenberg and W. Kohn, Inhomogeneous electron gas,
+Phys. Rev. \textbf{136}, B864 (1964).
+\href{https://doi.org/10.1103/PhysRev.136.B864}{doi:10.1103/PhysRev.136.B864}.
+\bibitem{ks} W. Kohn and L. J. Sham, Self-consistent equations including
+exchange and correlation effects, Phys. Rev. \textbf{140}, A1133 (1965).
+\href{https://doi.org/10.1103/PhysRev.140.A1133}{doi:10.1103/PhysRev.140.A1133}.
+\bibitem{cider22} K. Bystrom and B. Kozinsky, CIDER: An expressive, nonlocal
+feature set for machine learning density functionals with exact constraints,
+J. Chem. Theory Comput. \textbf{18}, 2180--2192 (2022).
+\href{https://doi.org/10.1021/acs.jctc.1c00904}{doi:10.1021/acs.jctc.1c00904}.
+\bibitem{cider24} K. Bystrom and B. Kozinsky, Nonlocal machine-learned exchange
+functional for molecules and solids, Phys. Rev. B \textbf{110}, 075130 (2024).
+\href{https://doi.org/10.1103/PhysRevB.110.075130}{doi:10.1103/PhysRevB.110.075130}.
+\bibitem{neuralxc} S. Dick and M. Fernandez-Serra, Machine learning accurate
+exchange and correlation functionals of the electronic density,
+Nat. Commun. \textbf{11}, 3509 (2020).
+\href{https://doi.org/10.1038/s41467-020-17265-7}{doi:10.1038/s41467-020-17265-7}.
+\bibitem{diffdft} S. Dick and M. Fernandez-Serra, Highly accurate and constrained
+density functional obtained with differentiable programming,
+Phys. Rev. B \textbf{104}, L161109 (2021).
+\href{https://doi.org/10.1103/PhysRevB.104.L161109}{doi:10.1103/PhysRevB.104.L161109}.
+\bibitem{ksreg} L. Li, S. Hoyer, R. Pederson, R. Sun, E. D. Cubuk, P. Riley,
+and K. Burke, Kohn--Sham equations as regularizer: Building prior knowledge into
+machine-learned physics, Phys. Rev. Lett. \textbf{126}, 036401 (2021).
+\href{https://doi.org/10.1103/PhysRevLett.126.036401}{doi:10.1103/PhysRevLett.126.036401}.
+\bibitem{pbe} J. P. Perdew, K. Burke, and M. Ernzerhof, Generalized gradient
+approximation made simple, Phys. Rev. Lett. \textbf{77}, 3865--3868 (1996).
+\href{https://doi.org/10.1103/PhysRevLett.77.3865}{doi:10.1103/PhysRevLett.77.3865}.
+\bibitem{sparc} Q. Xu, A. Sharma, B. Comer, H. Huang, E. Chow, A. J. Medford,
+J. E. Pask, and P. Suryanarayana, SPARC: Simulation package for ab-initio
+real-space calculations, SoftwareX \textbf{15}, 100709 (2021).
+\href{https://doi.org/10.1016/j.softx.2021.100709}{doi:10.1016/j.softx.2021.100709}.
+\end{thebibliography}
+\end{document}
+
