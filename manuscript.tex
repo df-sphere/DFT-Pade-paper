@@ -34,7 +34,12 @@ pseudopotential atoms. An archived saved-density comparison illustrates the need
 to distinguish fitting from transfer: a fixed wavelet expansion has a training
 mean absolute error of $7.93\times10^{-5}$ millihartree but a development-validation
 error of $258.70$ millihartree, whereas the retained twenty-component HSMP rational
-model gives $3.59$ and $14.76$ millihartree, respectively. We establish a common
+model gives $3.59$ and $14.76$ millihartree, respectively. In the archived
+fourteen-atom radial SCF benchmark, the same global HSMP20 model reduces
+development total-energy MAE from $42.86$ to $12.76$ millihartree relative to
+PBEx. Three-dimensional studies on four training atoms expose tradeoffs among
+total energy, exchange energy, and runtime under atom-dependent amplitude
+calibration. We establish a common
 evaluation framework for HSMP and SIMPLE descriptors, coefficient conditioning,
 functional form, and derivative supervision. Finite-window conditioning is
 introduced to address coupling between separated fragments. The localized-model
@@ -355,14 +360,213 @@ separate comparison under a common numerical protocol.
 
 \subsection{Radial self-consistent accuracy on fourteen atoms}\label{sec:radial}
 
-The radial benchmark will evaluate the final selected model on all fourteen
-atoms using Eq.~\eqref{eq:metrics}. Training and development results will be
-reported separately against PBEx and the retained global-model control. This
-comparison tests whether improved exchange modeling produces a smaller total
-energy error after the density relaxes. A reduction in only one diagnostic will
-be identified as such. The final localized-model per-atom results, aggregate
-errors, and convergence coverage are pending; historical global-model SCF
-results do not supply these missing entries.
+The archived global HSMP20 model provides a completed baseline on all fourteen
+atoms (Table~\ref{tab:radial}; Fig.~\ref{fig:radial}). Here ``radial'' denotes a
+one-dimensional representation of a spherical three-dimensional atomic density,
+not a physically one-dimensional atom. A single frozen model is used with no
+atom-dependent amplitude adjustment. Each exchange-only calculation is compared
+with the independent-HF solution for the same pseudopotential configuration;
+both total and exchange errors use each method's own converged orbitals.
+The model calculations start from PBEx and all fourteen converge in 8--11
+iterations. These results belong to the global-conditioning control, not to the
+proposed finite-window model.
+
+The total-energy MAE decreases from $42.366$ to $3.521$ mHa on the training
+atoms and from $42.863$ to $12.756$ mHa on development validation. These
+correspond to reductions by factors of $12.03$ and $3.36$, respectively.
+The model improves total energy beyond the $0.2$ mHa comparison margin on
+five of seven training atoms and all seven development atoms. Zn and Cd are
+the two training exceptions: their total-energy errors increase even though
+their exchange errors decrease. Independent-HF exchange MAEs decrease from
+$74.556$ to $9.251$ mHa on training and from $61.320$ to $13.613$ mHa on
+development validation. This component-wise distinction precludes interpreting
+an exchange improvement alone as a total-energy improvement.
+
+The reference audit compares independent-HF quadrature orders 133 and 267;
+the largest total-energy shift is $0.001296$ mHa. This finite refinement check
+does not establish a continuum limit. The final localized model still requires
+the same per-atom comparison, numerical audits, and convergence coverage.
+
+\begin{table*}[t]
+\caption{Radial atomic benchmark for the frozen global HSMP20 model
+($\alpha=1$). Absolute independent-HF errors in mHa, evaluated at each method's
+own SCF endpoint. Dev denotes development validation, not a blind test.
+The last two rows are unweighted per-atom MAEs. All fourteen model SCFs converge;
+the model calculations use PBEx warm starts.}
+\label{tab:radial}
+\centering
+\begin{tabular}{llrrrr}
+\toprule
+& & \multicolumn{2}{c}{Total-energy error} & \multicolumn{2}{c}{Exchange-energy error}\\
+Atom & Split & PBEx & HSMP20 & PBEx & HSMP20\\
+\midrule
+He & Train & 20.8118 & 0.0093 & 36.2148 & 1.5082\\
+Ne & Train & 72.0483 & 1.6874 & 123.5292 & 11.3145\\
+Mg & Train & 102.2532 & 1.8666 & 110.8019 & 8.8532\\
+Zn & Train & 2.6811 & 3.7576 & 109.6375 & 15.3719\\
+Kr & Train & 31.4531 & 1.2412 & 43.6541 & 1.9625\\
+Cd & Train & 11.2215 & 15.4734 & 84.4762 & 12.2377\\
+Hg & Train & 56.0956 & 0.6129 & 13.5759 & 13.5106\\
+\midrule
+Be & Dev & 42.4452 & 7.2107 & 40.5207 & 6.0307\\
+Ar & Dev & 59.2619 & 10.2073 & 81.4356 & 9.2013\\
+Ca & Dev & 70.9856 & 23.8674 & 75.2661 & 12.7615\\
+Sr & Dev & 55.6096 & 19.2120 & 55.5219 & 6.3370\\
+Pd & Dev & 18.5275 & 14.7637 & 122.3310 & 38.4533\\
+Xe & Dev & 20.2095 & 13.8126 & 26.8430 & 10.2601\\
+Ba & Dev & 33.0027 & 0.2211 & 27.3227 & 12.2443\\
+\midrule
+MAE & Train & 42.3664 & 3.5212 & 74.5557 & 9.2512\\
+MAE & Dev & 42.8632 & 12.7564 & 61.3201 & 13.6126\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\begingroup\setlength{\unitlength}{1bp}
+\fontsize{8}{9}\selectfont
+\begin{picture}(500,330)
+\put(45.000,294.000){\makebox(0,0)[l]{(a) Absolute independent-HF total error (mHa; log scale)}}
+\linethickness{.2bp}
+\put(45.000,188.562){\line(1,0){448.000}}
+\put(39.000,188.562){\makebox(0,0)[r]{0.01}}
+\linethickness{.2bp}
+\put(45.000,208.762){\line(1,0){448.000}}
+\put(39.000,208.762){\makebox(0,0)[r]{0.1}}
+\linethickness{.2bp}
+\put(45.000,228.962){\line(1,0){448.000}}
+\put(39.000,228.962){\makebox(0,0)[r]{1}}
+\linethickness{.2bp}
+\put(45.000,249.162){\line(1,0){448.000}}
+\put(39.000,249.162){\makebox(0,0)[r]{10}}
+\linethickness{.2bp}
+\put(45.000,269.362){\line(1,0){448.000}}
+\put(39.000,269.362){\makebox(0,0)[r]{100}}
+\linethickness{.5bp}
+\put(45.000,178.000){\line(1,0){448.000}}
+\linethickness{.5bp}
+\put(45.000,178.000){\line(0,1){101.000}}
+\linethickness{.5bp}
+\put(269.000,178.000){\line(0,1){101.000}}
+\put(56.000,253.592){\linethickness{.6bp}\framebox(4,4){}}
+\put(62.000,185.883){\rule{4bp}{4bp}}
+\put(61.000,168.000){\makebox(0,0)[c]{He}}
+\put(88.000,264.486){\linethickness{.6bp}\framebox(4,4){}}
+\put(94.000,231.552){\rule{4bp}{4bp}}
+\put(93.000,168.000){\makebox(0,0)[c]{Ne}}
+\put(120.000,267.558){\linethickness{.6bp}\framebox(4,4){}}
+\put(126.000,232.437){\rule{4bp}{4bp}}
+\put(125.000,168.000){\makebox(0,0)[c]{Mg}}
+\put(152.000,235.614){\linethickness{.6bp}\framebox(4,4){}}
+\put(158.000,238.575){\rule{4bp}{4bp}}
+\put(157.000,168.000){\makebox(0,0)[c]{Zn}}
+\put(184.000,257.215){\linethickness{.6bp}\framebox(4,4){}}
+\put(190.000,228.858){\rule{4bp}{4bp}}
+\put(189.000,168.000){\makebox(0,0)[c]{Kr}}
+\put(216.000,248.173){\linethickness{.6bp}\framebox(4,4){}}
+\put(222.000,250.992){\rule{4bp}{4bp}}
+\put(221.000,168.000){\makebox(0,0)[c]{Cd}}
+\put(248.000,262.291){\linethickness{.6bp}\framebox(4,4){}}
+\put(254.000,222.668){\rule{4bp}{4bp}}
+\put(253.000,168.000){\makebox(0,0)[c]{Hg}}
+\put(280.000,259.844){\linethickness{.6bp}\framebox(4,4){}}
+\put(286.000,244.293){\rule{4bp}{4bp}}
+\put(285.000,168.000){\makebox(0,0)[c]{Be}}
+\put(312.000,262.772){\linethickness{.6bp}\framebox(4,4){}}
+\put(318.000,247.342){\rule{4bp}{4bp}}
+\put(317.000,168.000){\makebox(0,0)[c]{Ar}}
+\put(344.000,264.356){\linethickness{.6bp}\framebox(4,4){}}
+\put(350.000,254.794){\rule{4bp}{4bp}}
+\put(349.000,168.000){\makebox(0,0)[c]{Ca}}
+\put(376.000,262.214){\linethickness{.6bp}\framebox(4,4){}}
+\put(382.000,252.890){\rule{4bp}{4bp}}
+\put(381.000,168.000){\makebox(0,0)[c]{Sr}}
+\put(408.000,252.572){\linethickness{.6bp}\framebox(4,4){}}
+\put(414.000,250.580){\rule{4bp}{4bp}}
+\put(413.000,168.000){\makebox(0,0)[c]{Pd}}
+\put(440.000,253.334){\linethickness{.6bp}\framebox(4,4){}}
+\put(446.000,249.996){\rule{4bp}{4bp}}
+\put(445.000,168.000){\makebox(0,0)[c]{Xe}}
+\put(472.000,257.637){\linethickness{.6bp}\framebox(4,4){}}
+\put(478.000,213.721){\rule{4bp}{4bp}}
+\put(477.000,168.000){\makebox(0,0)[c]{Ba}}
+\put(157.000,273.000){\makebox(0,0)[c]{TRAIN}}
+\put(381.000,273.000){\makebox(0,0)[c]{Development}}
+\put(45.000,151.000){\makebox(0,0)[l]{(b) Absolute independent-HF exchange error (mHa; log scale)}}
+\linethickness{.2bp}
+\put(45.000,40.944){\line(1,0){448.000}}
+\put(39.000,40.944){\makebox(0,0)[r]{1}}
+\linethickness{.2bp}
+\put(45.000,79.318){\line(1,0){448.000}}
+\put(39.000,79.318){\makebox(0,0)[r]{10}}
+\linethickness{.2bp}
+\put(45.000,117.691){\line(1,0){448.000}}
+\put(39.000,117.691){\makebox(0,0)[r]{100}}
+\linethickness{.5bp}
+\put(45.000,35.000){\line(1,0){448.000}}
+\linethickness{.5bp}
+\put(45.000,35.000){\line(0,1){101.000}}
+\linethickness{.5bp}
+\put(269.000,35.000){\line(0,1){101.000}}
+\put(56.000,98.764){\linethickness{.6bp}\framebox(4,4){}}
+\put(62.000,45.793){\rule{4bp}{4bp}}
+\put(61.000,25.000){\makebox(0,0)[c]{He}}
+\put(88.000,119.213){\linethickness{.6bp}\framebox(4,4){}}
+\put(94.000,79.376){\rule{4bp}{4bp}}
+\put(93.000,25.000){\makebox(0,0)[c]{Ne}}
+\put(120.000,117.401){\linethickness{.6bp}\framebox(4,4){}}
+\put(126.000,75.288){\rule{4bp}{4bp}}
+\put(125.000,25.000){\makebox(0,0)[c]{Mg}}
+\put(152.000,117.225){\linethickness{.6bp}\framebox(4,4){}}
+\put(158.000,84.483){\rule{4bp}{4bp}}
+\put(157.000,25.000){\makebox(0,0)[c]{Zn}}
+\put(184.000,101.878){\linethickness{.6bp}\framebox(4,4){}}
+\put(190.000,50.180){\rule{4bp}{4bp}}
+\put(189.000,25.000){\makebox(0,0)[c]{Kr}}
+\put(216.000,112.880){\linethickness{.6bp}\framebox(4,4){}}
+\put(222.000,80.683){\rule{4bp}{4bp}}
+\put(221.000,25.000){\makebox(0,0)[c]{Cd}}
+\put(248.000,82.412){\linethickness{.6bp}\framebox(4,4){}}
+\put(254.000,82.332){\rule{4bp}{4bp}}
+\put(253.000,25.000){\makebox(0,0)[c]{Hg}}
+\put(280.000,100.636){\linethickness{.6bp}\framebox(4,4){}}
+\put(286.000,68.890){\rule{4bp}{4bp}}
+\put(285.000,25.000){\makebox(0,0)[c]{Be}}
+\put(312.000,112.269){\linethickness{.6bp}\framebox(4,4){}}
+\put(318.000,75.930){\rule{4bp}{4bp}}
+\put(317.000,25.000){\makebox(0,0)[c]{Ar}}
+\put(344.000,110.956){\linethickness{.6bp}\framebox(4,4){}}
+\put(350.000,81.381){\rule{4bp}{4bp}}
+\put(349.000,25.000){\makebox(0,0)[c]{Ca}}
+\put(376.000,105.885){\linethickness{.6bp}\framebox(4,4){}}
+\put(382.000,69.715){\rule{4bp}{4bp}}
+\put(381.000,25.000){\makebox(0,0)[c]{Sr}}
+\put(408.000,119.050){\linethickness{.6bp}\framebox(4,4){}}
+\put(414.000,99.764){\rule{4bp}{4bp}}
+\put(413.000,25.000){\makebox(0,0)[c]{Pd}}
+\put(440.000,93.773){\linethickness{.6bp}\framebox(4,4){}}
+\put(446.000,77.746){\rule{4bp}{4bp}}
+\put(445.000,25.000){\makebox(0,0)[c]{Xe}}
+\put(472.000,94.069){\linethickness{.6bp}\framebox(4,4){}}
+\put(478.000,80.692){\rule{4bp}{4bp}}
+\put(477.000,25.000){\makebox(0,0)[c]{Ba}}
+\put(157.000,130.000){\makebox(0,0)[c]{TRAIN}}
+\put(381.000,130.000){\makebox(0,0)[c]{Development}}
+\put(134.000,313.000){\linethickness{.6bp}\framebox(4,4){}}
+\put(143.000,315.000){\makebox(0,0)[l]{PBEx}}
+\put(220.000,313.000){\rule{4bp}{4bp}}
+\put(229.000,315.000){\makebox(0,0)[l]{HSMP20, $\alpha=1$}}
+\put(270.000,8.000){\makebox(0,0)[c]{Atom (spherical radial representation; each method at its own SCF endpoint)}}
+\end{picture}\endgroup
+\caption{Per-atom radial errors of PBEx (open squares) and the frozen
+global HSMP20 functional (filled squares). The vertical divider separates
+training and development atoms; both panels use logarithmic error scales.
+All development atoms improve in total and exchange energy. The Zn and Cd
+training results illustrate that better exchange agreement need not reduce
+the relaxed total-energy error. Numerical values are in Table~\ref{tab:radial}.}
+\label{fig:radial}
+\end{figure*}
 
 \subsection{HSMP versus SIMPLE: the role of embeddings}\label{sec:comparison}
 
@@ -452,14 +656,187 @@ pending.
 
 \subsection{Three-dimensional convergence and computational cost}\label{sec:sparc}
 
-Three-dimensional validation tests the complete density-to-energy-to-potential
-path outside the radial representation. Grid and box studies will separate
-discretization effects from errors in the learned functional. Timing reports
-will identify hardware, parallel resources, initialization, convergence criteria,
-and whether PBEx preparation is included. Iteration counts, time per iteration,
-and total elapsed time distinguish expensive potential evaluation from slow
-SCF convergence. Existing atomic deployment work supplies implementation
-experience; a matched benchmark of the final localized models is still pending.
+Audited three-dimensional SPARC calculations provide complementary evidence
+for Ne, Kr, Zn, and Cd, all members of the training set
+(Table~\ref{tab:3d}; Fig.~\ref{fig:3d}). These are cold-start, exchange-only
+SCFs using the deployed global-conditioning models. Ne and Kr have eight
+pseudopotential electrons; Zn and Cd have twenty. Each accepted endpoint
+satisfies the recorded SCF residual threshold of $10^{-9}$ and is compared
+against its matched independent-HF reference. The numerical settings and
+source reports are retained with the supporting data.
+
+These studies vary a scalar correction amplitude,
+\begin{equation}
+ E_{\mathrm{x}}^{(\alpha)}[n]=E_{\mathrm{x}}^{\mathrm{PBEx}}[n]
+ +\alpha\bigl(E_{\mathrm{x}}^{\mathrm{parent}}[n]
+             -E_{\mathrm{x}}^{\mathrm{PBEx}}[n]\bigr),
+ \label{eq:alpha}
+\end{equation}
+with the same constant $\alpha$ used in the potential during each SCF.
+Thus $\alpha=0$ is PBEx and $\alpha=1$ is the parent functional;
+negative values reverse the parent correction. This is a functional-amplitude
+study, separate from density mixing in the SCF solver. The amplitudes differ
+by atom and objective. They do not constitute a single transferable functional
+or an independent validation benchmark.
+
+For Ne, changing from the exchange-selected amplitudes to the total-energy
+selected amplitudes reduces total-energy errors from $16.772134$ to
+$0.028476$ mHa for HSMP6 and from $11.335002$ to $0.004807$ mHa for HSMP20.
+The corresponding exchange errors increase to $23.502$ and $16.878$ mHa,
+respectively, although both remain below PBEx ($127.832$ mHa).
+The Kr HSMP6 total-energy error is $0.005892$ mHa. These very small calibrated
+total-energy differences do not by themselves demonstrate accurate densities
+or convergence to the continuum HF limit.
+
+Zn and Cd expose a different tradeoff. For Zn, the exploratory HSMP6 amplitude
+$\alpha=-0.125$ lowers total-energy error from $15.199871$ to $3.805551$ mHa,
+while reducing exchange error by only $2.08\%$. HSMP20 at $\alpha=-0.25$
+lowers the Zn and Cd total-energy errors to $4.686471$ and $5.575481$ mHa,
+respectively, but both exchange errors become larger than PBEx.
+These amplitudes are individual tested settings; their results are not evidence
+of a learned amplitude-selection rule or a global optimum.
+
+Matched timing comparisons are available for the Ne, Kr, and HSMP6 Zn
+calculations, each with eight allocated CPU cores. The total-energy selected
+Ne HSMP6 calculation takes $7.031$ min versus $8.076$ min for PBEx, a
+$12.9\%$ reduction. Ne HSMP20 instead takes $1.96$ times the PBEx runtime.
+Kr HSMP6 is essentially tied with PBEx ($1.0015$ times), while Zn HSMP6
+takes $2.31$ times as long. Each setting has one timing measurement.
+The historical HSMP20 Zn/Cd controls used separate allocations and parallel
+layouts, so they do not support matched speed comparisons. Broader 3D
+development-set coverage, grid and box convergence, and a common benchmark
+of the final localized models remain pending.
+
+\begin{table*}[t]
+\caption{Audited 3D atomic SCF results. All atoms belong to TRAIN; absolute
+independent-HF errors are in mHa and elapsed SCF times in minutes.
+``Exchange'' and ``total'' identify the amplitude-selection objective;
+``trial'' identifies a tested negative amplitude without an optimality claim.
+``Parent'' denotes $\alpha=1$. Amplitudes are rounded here; full precision is
+retained in the data. Rows marked $\dagger$ use historical, unmatched timings.
+Zn has two PBEx records because the HSMP6 and HSMP20 studies have separate
+controls. Every row is an accepted SCF endpoint.}
+\label{tab:3d}
+\centering
+\begin{tabular}{lllrrrrr}
+\toprule
+Atom & Method & Setting & $\alpha$ & Total error & Exchange error & Time & Iterations\\
+\midrule
+Ne & PBEx & control & 0.000000 & 75.202758 & 127.832321 & 8.076 & 39\\
+Ne & HSMP6 & exchange & 1.612339 & 16.772134 & 0.016112 & 17.752 & 101\\
+Ne & HSMP6 & total & 1.321168 & 0.028476 & 23.502136 & 7.031 & 28\\
+Ne & HSMP20 & total & 0.995337 & 0.004807 & 16.877646 & 15.805 & 73\\
+Ne & HSMP20 & exchange & 1.136418 & 11.335002 & 0.093174 & 14.919 & 67\\
+\midrule
+Kr & PBEx & control & 0.000000 & 31.440622 & 43.686908 & 12.165 & 24\\
+Kr & HSMP6 & total & 1.053963 & 0.005892 & 20.619627 & 12.182 & 21\\
+\midrule
+Zn & PBEx & control & 0.000000 & 15.199871 & 124.964273 & 23.466 & 26\\
+Zn & HSMP6 & trial & -0.125000 & 3.805551 & 122.370505 & 54.144 & 59\\
+\midrule
+Zn & PBEx$^{\dagger}$ & control & 0.000000 & 15.199871 & 124.964273 & 23.403 & 26\\
+Zn & HSMP20$^{\dagger}$ & parent & 1.000000 & 49.505301 & 81.207862 & 39.768 & 46\\
+Zn & HSMP20$^{\dagger}$ & trial & -0.250000 & 4.686471 & 132.934349 & 67.441 & 62\\
+\midrule
+Cd & PBEx$^{\dagger}$ & control & 0.000000 & 13.881371 & 87.757197 & 40.828 & 33\\
+Cd & HSMP20$^{\dagger}$ & parent & 1.000000 & 38.756271 & 38.802314 & 45.901 & 98\\
+Cd & HSMP20$^{\dagger}$ & trial & -0.250000 & 5.575481 & 96.350925 & 63.877 & 97\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\begingroup\setlength{\unitlength}{1bp}
+\fontsize{8}{9}\selectfont
+\begin{picture}(500,212)
+\put(79.000,169.000){\makebox(0,0)[r]{Ne / HSMP6}}
+\put(79.000,147.000){\makebox(0,0)[r]{Ne / HSMP20}}
+\put(79.000,125.000){\makebox(0,0)[r]{Kr / HSMP6}}
+\put(79.000,103.000){\makebox(0,0)[r]{Zn / HSMP6}}
+\put(79.000,81.000){\makebox(0,0)[r]{Zn / HSMP20}}
+\put(79.000,59.000){\makebox(0,0)[r]{Cd / HSMP20}}
+\put(88.000,199.000){\makebox(0,0)[l]{(a) Total-energy gain}}
+\linethickness{.5bp}
+\put(88.000,49.000){\line(1,0){145.000}}
+\linethickness{.5bp}
+\put(97.135,49.000){\line(0,1){129.000}}
+\put(97.135,38.000){\makebox(0,0)[c]{1}}
+\linethickness{.2bp}
+\put(127.482,49.000){\line(0,1){129.000}}
+\put(127.482,38.000){\makebox(0,0)[c]{10}}
+\linethickness{.2bp}
+\put(157.828,49.000){\line(0,1){129.000}}
+\put(157.828,38.000){\makebox(0,0)[c]{100}}
+\linethickness{.2bp}
+\put(188.175,49.000){\line(0,1){129.000}}
+\put(188.175,38.000){\makebox(0,0)[c]{$10^3$}}
+\linethickness{.2bp}
+\put(218.521,49.000){\line(0,1){129.000}}
+\put(218.521,38.000){\makebox(0,0)[c]{$10^4$}}
+\put(198.973,167.000){\rule{4bp}{4bp}}
+\put(222.418,145.000){\rule{4bp}{4bp}}
+\put(208.243,123.000){\rule{4bp}{4bp}}
+\put(113.386,101.000){\rule{4bp}{4bp}}
+\put(110.642,79.000){\rule{4bp}{4bp}}
+\put(107.157,57.000){\rule{4bp}{4bp}}
+\put(160.500,22.000){\makebox(0,0)[c]{PBEx error / model error}}
+\put(160.500,10.000){\makebox(0,0)[c]{higher is better}}
+\put(249.000,199.000){\makebox(0,0)[l]{(b) Exchange-energy gain}}
+\linethickness{.5bp}
+\put(249.000,49.000){\line(1,0){117.000}}
+\linethickness{.5bp}
+\put(259.337,49.000){\line(0,1){129.000}}
+\put(259.337,38.000){\makebox(0,0)[c]{1}}
+\linethickness{.2bp}
+\put(291.446,49.000){\line(0,1){129.000}}
+\put(291.446,38.000){\makebox(0,0)[c]{2}}
+\linethickness{.2bp}
+\put(333.891,49.000){\line(0,1){129.000}}
+\put(333.891,38.000){\makebox(0,0)[c]{5}}
+\linethickness{.2bp}
+\put(366.000,49.000){\line(0,1){129.000}}
+\put(366.000,38.000){\makebox(0,0)[c]{10}}
+\put(335.791,167.000){\rule{4bp}{4bp}}
+\put(351.129,145.000){\rule{4bp}{4bp}}
+\put(292.116,123.000){\rule{4bp}{4bp}}
+\put(258.308,101.000){\rule{4bp}{4bp}}
+\put(254.473,79.000){\rule{4bp}{4bp}}
+\put(253.009,57.000){\rule{4bp}{4bp}}
+\put(307.500,22.000){\makebox(0,0)[c]{PBEx error / model error}}
+\put(307.500,10.000){\makebox(0,0)[c]{higher is better}}
+\put(383.000,199.000){\makebox(0,0)[l]{(c) Runtime ratio}}
+\linethickness{.5bp}
+\put(383.000,49.000){\line(1,0){113.000}}
+\linethickness{.5bp}
+\put(410.695,49.000){\line(0,1){129.000}}
+\put(410.695,38.000){\makebox(0,0)[c]{1}}
+\linethickness{.2bp}
+\put(464.516,49.000){\line(0,1){129.000}}
+\put(464.516,38.000){\makebox(0,0)[c]{2}}
+\linethickness{.2bp}
+\put(496.000,49.000){\line(0,1){129.000}}
+\put(496.000,38.000){\makebox(0,0)[c]{3}}
+\put(397.930,167.000){\rule{4bp}{4bp}}
+\put(460.828,145.000){\rule{4bp}{4bp}}
+\put(408.808,123.000){\rule{4bp}{4bp}}
+\put(473.617,101.000){\rule{4bp}{4bp}}
+\put(439.500,81.000){\makebox(0,0)[c]{not matched}}
+\put(439.500,59.000){\makebox(0,0)[c]{not matched}}
+\put(439.500,22.000){\makebox(0,0)[c]{Model time / PBEx time}}
+\put(439.500,10.000){\makebox(0,0)[c]{lower is better}}
+\end{picture}\endgroup
+\caption{Accuracy and runtime tradeoffs for six selected model settings
+on four TRAIN atoms. Panels (a) and (b) divide the PBEx absolute error by the
+model error, so values above unity indicate improvement. Panel (c) divides
+model runtime by PBEx runtime, so values below unity indicate a shorter run.
+All horizontal scales are logarithmic. The unity line is the PBEx baseline.
+The selected Ne/Kr settings target total energy; the Zn/Cd settings use the
+negative amplitudes listed in Table~\ref{tab:3d}. Unmatched historical timings
+are omitted from panel (c). These are separate calibration settings, not six
+independent validation cases or a benchmark of one frozen functional.}
+\label{fig:3d}
+\end{figure*}
 
 \section{Limitations and outlook}\label{sec:limitations}
 
@@ -483,7 +860,12 @@ It provides a common setting in which descriptor family, coefficient conditionin
 functional form, and energy/OEP supervision can be varied and evaluated through
 self-consistent calculations. The archived saved-density comparison demonstrates
 that near-interpolation of training exchange energies can coexist with poor
-development transfer. Global conditioning also admits a direct fragment-coupling
+development transfer. The frozen global HSMP20 model improves radial
+independent-HF total-energy error on all seven development atoms, with
+MAE decreasing from $42.863$ to $12.756$ mHa. The 3D training-atom studies
+show that amplitude calibration can lower total-energy error without jointly
+improving exchange error or runtime. These studies do not establish transfer
+of an atom-independent calibration rule. Global conditioning also admits a direct fragment-coupling
 mechanism, motivating the finite-window formulation. The pending HSMP--SIMPLE
 comparison and final SCF benchmark will determine the accuracy, locality, and
 cost claims of the completed paper.
@@ -499,6 +881,15 @@ The HSMP20 comparison is the retained \textnormal{w13.4v} model. The score repor
 SHA-256 begins \textnormal{c480e2f5138080ac}. The full report and hashes will accompany
 the reproducibility archive. Wavelet development history and unsuccessful
 branches are supplementary context, separate from the final functional.
+Tables~\ref{tab:radial} and \ref{tab:3d} and Figs.~\ref{fig:radial} and
+\ref{fig:3d} are reproduced from archived SCF endpoints without rerunning
+the models. The radial independent-HF report is from job 5994335
+(SHA-256 prefix \textnormal{c0e9506def847188}); its retained model hash begins
+\textnormal{c9ada2c2777652da}. The 3D report/audit pairs are from jobs 7467760
+(Ne), 7483552 (Kr), 7484708 (Zn/HSMP6), 7464204 (Zn/HSMP20), and 7386909
+(Cd/HSMP20). Machine-readable tables, plotting code, and full source hashes
+accompany the manuscript evidence. Historical unmatched timings and the
+training-only scope are identified in these records.
 
 \section*{Statements and declarations}
 
