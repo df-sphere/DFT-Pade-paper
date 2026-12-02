@@ -1,0 +1,83 @@
+{
+  "scope": "Archived results only; no new SCF or fitting.",
+  "sources": {
+    "S3": {
+      "path": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w13v/w13.4v/runs/w13.4v_independent_hf_20260929_02/report.json",
+      "sha256": "c0e9506def84718811653e944da377674783eefd26601c5e334938e6b091269e",
+      "archive": "source_reports/S3.json"
+    },
+    "S5": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/functional_expressions/w13.4v/model.json",
+      "sha256": "c9ada2c2777652dab34275d62f3ffe0c77f8691412adcb97e64413390e85f859",
+      "archive": "source_reports/S5.json"
+    },
+    "U1_report": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.33v/provenance/ne_total_7467760/report.json",
+      "sha256": "45435e57eac6ca9621bfea253d0fb7c43a60c090ab0454198846579c5559fb33",
+      "archive": "latest_sources/U1_report.json"
+    },
+    "U1_audit": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.33v/provenance/ne_total_7467760/audit.json",
+      "sha256": "9a2c1bdd50fa04bd9524df7a8ccb2bccf7bd8c4cdb291cb1de4f43f6236d5737",
+      "archive": "latest_sources/U1_audit.json"
+    },
+    "U1_manifest": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.33v/provenance/ne_total_7467760/manifest.json",
+      "sha256": "fc60fac52af8b98d027cd4b54d3fd9db66f129b068ec6d7f40c7513bc91f1619",
+      "archive": "latest_sources/U1_manifest.json"
+    },
+    "U2_report": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.34v/provenance/Kr_7483552/report.json",
+      "sha256": "3558d14874c7bccf2b1713ea841634b7fb8cd029ff7afbc4f2a86b6b2f7e6cbc",
+      "archive": "latest_sources/U2_report.json"
+    },
+    "U2_audit": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.34v/provenance/Kr_7483552/audit.json",
+      "sha256": "dea46bde1b0fc4bede9ebc821bc73ac30732f4b4a8ca4fde679144e4cf858bda",
+      "archive": "latest_sources/U2_audit.json"
+    },
+    "U3_report": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.34v/zn_buildfix/provenance/Zn_7484708/report.json",
+      "sha256": "03ef5c67034380c6cfee7810e6d1b140beae23ad0a4e78404c5891a335fb1c5a",
+      "archive": "latest_sources/U3_report.json"
+    },
+    "U3_audit": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.34v/zn_buildfix/provenance/Zn_7484708/audit.json",
+      "sha256": "a3c9f0cbc9170df776ad000a92f5bcbc686071627c8c2749be50df2ac3044141",
+      "archive": "latest_sources/U3_audit.json"
+    },
+    "U4_report": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.25v/zn_confirmation/provenance/zn_confirm_7464204/report.json",
+      "sha256": "0c76cc17b1497075255d4ea5fc8c69d1f2a084dc492d7e0dce56b4dd0b361b9e",
+      "archive": "latest_sources/U4_report.json"
+    },
+    "U4_audit": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.25v/zn_confirmation/provenance/zn_confirm_7464204/audit.json",
+      "sha256": "db01656c4ece7ed4a917910c233b775a87f7a748f5ce3abdd02c7061264a8833",
+      "archive": "latest_sources/U4_audit.json"
+    },
+    "U5_report": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.25v/cd_confirmation/provenance/cd_confirm_7386909/report.json",
+      "sha256": "3df01d07351f243fa09dcf47780323173abf51c8444812ebd55f53595c0344ed",
+      "archive": "latest_sources/U5_report.json"
+    },
+    "U5_audit": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.25v/cd_confirmation/provenance/cd_confirm_7386909/audit.json",
+      "sha256": "92fa2bc0cdec95fc3e1ed9d7709d33757865b64a98d1057c0ce0cd860d176b32",
+      "archive": "latest_sources/U5_audit.json"
+    },
+    "U6_report": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.25v/radial_alpha_transfer/provenance/gridfix_7467174/report.json",
+      "sha256": "96ab15700104e90ebf61f1a61b4c14ecca330afb966ec12329cd6efe2cd4ca24",
+      "archive": "latest_sources/U6_report.json"
+    },
+    "U6_audit": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.25v/radial_alpha_transfer/provenance/gridfix_7467174/audit.json",
+      "sha256": "fede85c16bee507d0229ecd0dd1ff5cc3da7cf06d4606c503d9e5d0f4b205f2b",
+      "archive": "latest_sources/U6_audit.json"
+    }
+  },
+  "radial_model_sha256": "c9ada2c2777652dab34275d62f3ffe0c77f8691412adcb97e64413390e85f859",
+  "radial_scope": "Frozen global HSMP20, alpha=1; seven TRAIN and seven development atoms; PBEx warm start.",
+  "three_dimensional_scope": "Four TRAIN atoms; separate constant-alpha calibration settings; cold-start SCF; U4/U5 timings are not matched controls."
+}

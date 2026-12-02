@@ -1,0 +1,167 @@
+"""Replot audited archived CSV data; never invokes a model, fit, or SCF solver.
+
+Run: python -B paper_assets/plot_atomic_results.py
+Outputs: PNG/PDF charts and self-contained LaTeX picture fragments.
+The LaTeX fragments use core picture commands so the manuscript needs no assets.
+"""
+import csv
+import math
+from pathlib import Path
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent
+plt.rcParams.update({'font.size': 9, 'font.family': 'DejaVu Sans',
+                     'axes.spines.top': False, 'axes.spines.right': False,
+                     'pdf.fonttype': 42, 'savefig.dpi': 220})
+
+
+def read(name):
+    with (ROOT / name).open() as f:
+        return list(csv.DictReader(f))
+
+
+radial = read('radial_atoms.csv')
+three = read('three_dimensional_atoms.csv')
+selected = [r for r in three if r['calibration'] == 'total']
+ratios = []
+for row in selected:
+    control = next(r for r in three if r['source'] == row['source'] and r['method'] == 'PBEx')
+    ratios.append([float(control[m + '_error_mha']) / float(row[m + '_error_mha'])
+                   for m in ('total', 'exchange')] +
+                  [float(row['minutes']) / float(control['minutes'])
+                   if row['matched_timing'] == 'True' else None])
+
+fig, axes = plt.subplots(2, 1, figsize=(7.1, 4.6), sharex=True, layout='constrained')
+x = np.arange(len(radial))
+for ax, metric, panel in zip(axes, ('total', 'exchange'), ('(a)', '(b)')):
+    for method, shift, label, marker, color in (
+            ('pbe', -.11, 'PBEx', 's', '#2166ac'),
+            ('model', .11, 'HSMP20, alpha = 1', 's', '#b35806')):
+        ax.scatter(x + shift, [float(r[method + '_' + metric + '_error_mha']) for r in radial],
+                   label=label, marker=marker, s=27, edgecolors=color,
+                   facecolors='none' if method == 'pbe' else color, zorder=3)
+    ax.set_yscale('log')
+    ax.set_ylim((.003, 300) if metric == 'total' else (.7, 300))
+    ax.axvline(6.5, color='.45', ls='--', lw=.8)
+    ax.grid(axis='y', which='major', alpha=.2)
+    ax.set_ylabel('Absolute ' + metric + ' error (mHa)')
+    ax.set_title(panel + '  Independent-HF ' + metric + ' energy', loc='left', fontsize=10)
+axes[0].legend(ncol=2, frameon=False, loc='lower right')
+axes[0].text(.22, .96, 'TRAIN', transform=axes[0].transAxes, va='top')
+axes[0].text(.71, .96, 'Development', transform=axes[0].transAxes, va='top')
+axes[1].set_xticks(x, [r['atom'] for r in radial])
+axes[1].set_xlabel('Atom (spherical radial representation; each method at its own SCF endpoint)')
+for ext in ('png', 'pdf'):
+    fig.savefig(ROOT / ('radial_accuracy.' + ext))
+plt.close(fig)
+
+fig, axes = plt.subplots(1, 3, figsize=(7.1, 3.35), sharey=True, layout='constrained',
+                         gridspec_kw={'width_ratios': [1.25, 1, 1]})
+labels = [r['atom'] + ' / ' + r['method'] for r in selected]
+y = np.arange(len(selected))
+for j, (ax, title) in enumerate(zip(axes, ('(a) Total-energy gain', '(b) Exchange-energy gain', '(c) Runtime ratio'))):
+    for i, values in enumerate(ratios):
+        value = values[j]
+        if value is None:
+            ax.text(1.4, i, 'not matched', ha='center', va='center', fontsize=8, color='.4')
+        else:
+            ax.scatter(value, i, color='#2166ac', marker='s', s=28, zorder=3)
+    ax.axvline(1, color='.45', lw=.9, ls='--')
+    ax.set_xscale('log')
+    ax.set_title(title, fontsize=9, loc='left')
+    ax.grid(axis='x', alpha=.16)
+    ax.set_xlabel('PBEx error / model error\nhigher is better' if j < 2 else 'Model time / PBEx time\nlower is better', fontsize=8)
+axes[0].set_xlim(.5, 30000)
+axes[0].set_xticks([1, 10, 100, 1000, 10000], ['1', '10', '100', '$10^3$', '$10^4$'])
+axes[1].set_xlim(.8, 10)
+axes[1].set_xticks([1, 2, 5, 10], ['1', '2', '5', '10'])
+axes[2].set_xlim(.7, 3)
+axes[2].set_xticks([1, 2, 3], ['1', '2', '3'])
+axes[1].minorticks_off()
+axes[2].minorticks_off()
+axes[0].set_yticks(y, labels)
+axes[0].set_ylim(5.6, -.6)
+for ext in ('png', 'pdf'):
+    fig.savefig(ROOT / ('three_dimensional_tradeoffs.' + ext))
+plt.close(fig)
+
+
+class Picture:
+    """Minimal vector serializer for the single-file LaTeX compiler."""
+    def __init__(self, height):
+        self.lines = [r'\begingroup\setlength{\unitlength}{1bp}',
+                      r'\fontsize{8}{9}\selectfont',
+                      rf'\begin{{picture}}(500,{height})']
+
+    def text(self, x, y, text, anchor='c'):
+        self.lines.append(rf'\put({x:.3f},{y:.3f}){{\makebox(0,0)[{anchor}]{{{text}}}}}')
+
+    def line(self, x1, y1, x2, y2, thin=True):
+        assert x1 == x2 or y1 == y2
+        dx, dy = (1, 0) if y1 == y2 else (0, 1)
+        self.lines.append(r'\linethickness{' + ('.2' if thin else '.5') + 'bp}')
+        self.lines.append(rf'\put({min(x1,x2):.3f},{min(y1,y2):.3f}){{\line({dx},{dy}){{{max(abs(x2-x1),abs(y2-y1)):.3f}}}}}')
+
+    def point(self, x, y, filled=True):
+        mark = r'\rule{4bp}{4bp}' if filled else r'\linethickness{.6bp}\framebox(4,4){}'
+        self.lines.append(rf'\put({x-2:.3f},{y-2:.3f}){{{mark}}}')
+
+    def save(self, name):
+        (ROOT / name).write_text('\n'.join(self.lines + [r'\end{picture}\endgroup']) + '\n')
+
+
+p = Picture(310)
+left, right = 45, 493
+xp = lambda i: left + (i + .5) * (right - left) / 14
+for panel, metric, bottom, top, lo, hi, ticks in (
+        ('(a)', 'total', 178, 279, .003, 300, [.01, .1, 1, 10, 100]),
+        ('(b)', 'exchange', 35, 136, .7, 300, [1, 10, 100])):
+    yp = lambda v: bottom + math.log(v / lo) / math.log(hi / lo) * (top - bottom)
+    p.text(left, top + 15, panel + ' Absolute independent-HF ' + metric + ' error (mHa; log scale)', 'l')
+    for tick in ticks:
+        p.line(left, yp(tick), right, yp(tick))
+        p.text(left - 6, yp(tick), str(tick), 'r')
+    p.line(left, bottom, right, bottom, False)
+    p.line(left, bottom, left, top, False)
+    p.line((left + right) / 2, bottom, (left + right) / 2, top, False)
+    for i, row in enumerate(radial):
+        p.point(xp(i) - 3, yp(float(row['pbe_' + metric + '_error_mha'])), False)
+        p.point(xp(i) + 3, yp(float(row['model_' + metric + '_error_mha'])), True)
+        p.text(xp(i), bottom - 10, row['atom'])
+    p.text(xp(3), top - 6, 'TRAIN')
+    p.text(xp(10), top - 6, 'Development')
+p.point(136, 156, False)
+p.text(143, 156, 'PBEx', 'l')
+p.point(222, 156, True)
+p.text(229, 156, r'HSMP20, $\alpha=1$', 'l')
+p.text(270, 8, 'Atom (spherical radial representation; each method at its own SCF endpoint)')
+p.save('radial_accuracy_inline.tex')
+
+p = Picture(212)
+bottom, top = 49, 178
+yy = lambda i: top - 9 - i * 22
+for i, label in enumerate(labels):
+    p.text(79, yy(i), label, 'r')
+for j, (left, width, lo, hi, ticks, title) in enumerate((
+        (88, 145, .5, 30000, [1, 10, 100, 1000, 10000], '(a) Total-energy gain'),
+        (249, 117, .8, 10, [1, 2, 5, 10], '(b) Exchange-energy gain'),
+        (383, 113, .7, 3, [1, 2, 3], '(c) Runtime ratio'))):
+    xx = lambda value: left + math.log(value / lo) / math.log(hi / lo) * width
+    p.text(left, 199, title, 'l')
+    p.line(left, bottom, left + width, bottom, False)
+    for tick in ticks:
+        p.line(xx(tick), bottom, xx(tick), top, tick != 1)
+        p.text(xx(tick), bottom - 11, str(tick) if tick < 1000 else ('$10^3$' if tick == 1000 else '$10^4$'))
+    for i, values in enumerate(ratios):
+        if values[j] is None:
+            p.text(left + width / 2, yy(i), 'not matched')
+        else:
+            p.point(xx(values[j]), yy(i))
+    p.text(left + width / 2, 22, 'PBEx error / model error' if j < 2 else 'Model time / PBEx time')
+    p.text(left + width / 2, 10, 'higher is better' if j < 2 else 'lower is better')
+p.save('three_dimensional_tradeoffs_inline.tex')
+print('Wrote two PNG/PDF charts and two self-contained LaTeX vector figures.')

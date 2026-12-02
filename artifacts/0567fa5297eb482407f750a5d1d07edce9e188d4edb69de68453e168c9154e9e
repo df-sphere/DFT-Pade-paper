@@ -1,0 +1,43 @@
+Atomic results added to the manuscript, 2 December 2026
+
+radial_atoms.csv contains 14 atomic endpoints of the frozen global HSMP20
+model (w13.4v, alpha=1), with seven training and seven development atoms.
+The radial representation is a spherical three-dimensional density sampled
+on a one-dimensional radial grid. It is not a physically one-dimensional atom.
+Errors are absolute independent-HF errors in mHa at each method's own SCF
+endpoint. The model SCFs use PBEx warm starts. All 14 converge.
+
+three_dimensional_atoms.csv contains 15 accepted cold-start SPARC endpoints
+on four TRAIN atoms (Ne, Kr, Zn, Cd). Separate constant-alpha settings target
+exchange or total energy; negative alpha entries are individual tested settings,
+not proofs of an optimum. The calibration field 'total' preserves the source
+report's grouping, including these negative-alpha trials. These entries are
+not a held-out benchmark or one frozen transferable functional. Correlation
+is zero. Ne/Kr have 8 pseudopotential electrons and Zn/Cd have 20.
+
+Only U1/U2/U3 have matched runtime comparisons. U4/U5 retain historical PBEx
+and alpha=1 controls from separate allocations/parallel layouts. No speed
+ratio is plotted for these unmatched controls. Each setting has one timing.
+The two Zn PBEx records belong to different comparison bundles.
+
+Reproduce both PNG/PDF charts and inline LaTeX vector figures with:
+  python -B paper_assets/plot_atomic_results.py
+Dependencies: Python 3, NumPy, Matplotlib. The script reads the two CSVs next
+to itself and runs no model, fit, or SCF. LaTeX figures are embedded directly
+in paper_draft.tex for the Papertrail single-file compiler. The colored PNG/PDF
+figures use the same values, axis limits, and grouping as the monochrome
+manuscript figures.
+
+provenance.json identifies original and archived report paths and full SHA-256
+hashes. Source bytes and snapshot payloads were checked before extraction;
+errors were recomputed from endpoint/reference energies and checked against
+the reports. The 3D extractor also checks audit/report bindings, accepted
+SCF endpoints, residuals, zero-correlation HF references, cold starts, and
+reported timing/energy consistency. No scientific calculation was rerun.
+
+Radial data: archived independent-HF job 5994335; model SCF job 5980190.
+3D data: jobs 7467760 (Ne), 7483552 (Kr), 7484708 (Zn/HSMP6),
+7464204 (Zn/HSMP20), and 7386909 (Cd/HSMP20).
+
+These results establish historical baseline/calibration evidence only.
+The final localized HSMP/SIMPLE comparisons remain pending.
