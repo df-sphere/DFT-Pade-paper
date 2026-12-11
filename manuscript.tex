@@ -33,8 +33,10 @@ closed-subshell pseudopotential atoms. A 4,320-term wavelet expansion with fixed
 basis functions and exported amplitudes reproduces training exchange energies
 with a mean absolute error of $7.93\times10^{-5}$ mHa. Development comparisons
 favor a direct density-moment representation coupled to a bounded, pole-free
-rational correction to PBE exchange. Small neural networks condition each
-numerator coefficient on density statistics; the potential follows from the
+rational correction to PBE exchange. Two embedding levels control this
+correction: a separate neural embedding for each numerator term adapts its
+coefficient to the density, while a configuration embedding predicts the
+overall correction amplitude $\alpha$. The potential follows from the
 complete functional derivative. Training combines integrated Fock exchange
 energies and optimized-effective-potential responses. On seven radial development
 atoms, the frozen twenty-component parent reduces independent-Hartree--Fock
@@ -83,13 +85,16 @@ representation result and the direct Pad\'e model as the deployed model, with
 their different training and evaluation settings stated explicitly.
 
 The deployed construction combines multiscale density moments with a bounded
-correction to Perdew--Burke--Ernzerhof exchange (PBEx)~\cite{pbe}. Two conditioning
-mechanisms have distinct roles. Density statistics modify individual polynomial
-coefficients and respond to the evolving SCF density. A configuration predictor
-sets a scalar amplitude from atomic number and explicit pseudopotential electron
-count; that amplitude remains fixed during SCF. Figure~\ref{fig:architecture}
-summarizes this separation. The resulting calibrated energy is
-$E_x[n;c]$, where $c$ denotes configuration metadata.
+correction to Perdew--Burke--Ernzerhof exchange (PBEx)~\cite{pbe}. We use two
+levels of embedding. At the term level, every numerator monomial has its own
+neural embedding, which maps shared density statistics to an individual
+coefficient shift. These embeddings adjust the relative contributions of the
+polynomial terms as the SCF density changes. At the configuration level, a
+separate kernel embedding of atomic number and explicit pseudopotential
+electron count predicts one scalar $\alpha$, which scales the entire Pad\'e
+correction and remains fixed during SCF. Figure~\ref{fig:architecture} shows
+both levels. The resulting calibrated energy is $E_x[n;c]$, where $c$
+denotes configuration metadata.
 
 We assess this construction through saved-state fitting, a complete fourteen-atom
 radial parent benchmark, and three-dimensional deployment in SPARC~\cite{sparc}.
@@ -104,7 +109,7 @@ question.
 \begin{figure*}[t]
 \centering
 \begingroup\setlength{\unitlength}{1bp}\normalfont
-\begin{picture}(500,223)
+\begin{picture}(500,258)
 \put(8.00,110.00){\pc{light}{\rule{90.00bp}{45.00bp}}}
 \put(8.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(90.00,45.00){}}}
 \put(130.00,110.00){\pc{light}{\rule{105.00bp}{45.00bp}}}
@@ -113,12 +118,12 @@ question.
 \put(270.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(95.00,45.00){}}}
 \put(398.00,110.00){\pc{light}{\rule{94.00bp}{45.00bp}}}
 \put(398.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(94.00,45.00){}}}
-\put(130.00,178.00){\pc{light}{\rule{105.00bp}{33.00bp}}}
-\put(130.00,178.00){\pc{grid}{\linethickness{0.5bp}\framebox(105.00,33.00){}}}
-\put(270.00,178.00){\pc{light}{\rule{95.00bp}{33.00bp}}}
-\put(270.00,178.00){\pc{grid}{\linethickness{0.5bp}\framebox(95.00,33.00){}}}
-\put(270.00,30.00){\pc{light}{\rule{95.00bp}{40.00bp}}}
-\put(270.00,30.00){\pc{grid}{\linethickness{0.5bp}\framebox(95.00,40.00){}}}
+\put(130.00,178.00){\pc{light}{\rule{105.00bp}{68.00bp}}}
+\put(130.00,178.00){\pc{grid}{\linethickness{0.5bp}\framebox(105.00,68.00){}}}
+\put(270.00,178.00){\pc{light}{\rule{115.00bp}{68.00bp}}}
+\put(270.00,178.00){\pc{grid}{\linethickness{0.5bp}\framebox(115.00,68.00){}}}
+\put(270.00,18.00){\pc{light}{\rule{115.00bp}{58.00bp}}}
+\put(270.00,18.00){\pc{grid}{\linethickness{0.5bp}\framebox(115.00,58.00){}}}
 \put(398.00,30.00){\pc{light}{\rule{94.00bp}{40.00bp}}}
 \put(398.00,30.00){\pc{grid}{\linethickness{0.5bp}\framebox(94.00,40.00){}}}
 \put(8.00,17.00){\pc{light}{\rule{218.00bp}{53.00bp}}}
@@ -134,16 +139,19 @@ question.
 \put(114.00,133.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
 \put(252.00,133.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
 \put(382.00,133.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
-\put(182.00,198.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Density statistics $z[n]$}}}
-\put(182.00,185.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont updated each iteration}}}
-\put(317.00,198.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Term coefficients}}}
-\put(317.00,185.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $p_j+0.25\tanh\ell_j(z)$}}}
-\put(252.00,194.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
+\put(182.00,220.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Density statistics $z[n]$}}}
+\put(182.00,205.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont updated each iteration}}}
+\put(327.00,235.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont Embedding 1}}}
+\put(327.00,221.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont One network per term}}}
+\put(327.00,207.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 231 (HSMP20); 28 (HSMP6)}}}
+\put(327.00,190.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $p_j+0.25\tanh\ell_j(z)$}}}
+\put(252.00,213.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
 \put(317.00,165.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.6}{$\downarrow$}}}}
-\put(53.00,155.00){\pc{blue}{\rule{0.35bp}{39.00bp}}}
-\put(53.00,194.00){\pc{blue}{\rule{71.00bp}{0.35bp}}}
-\put(317.00,57.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Configuration $(Z,N_v)$}}}
-\put(317.00,42.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont kernel predictor: fixed $\alpha$}}}
+\put(53.00,155.00){\pc{blue}{\rule{0.35bp}{58.00bp}}}
+\put(53.00,213.00){\pc{blue}{\rule{71.00bp}{0.35bp}}}
+\put(327.00,63.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont Embedding 2: $\alpha$}}}
+\put(327.00,48.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Configuration $(Z,N_v)$}}}
+\put(327.00,33.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont kernel; fixed during SCF}}}
 \put(317.00,90.00){\makebox(0,0)[c]{\pc{orange}{\fontsize{10}{11}\selectfont \scalebox{1.6}{$\uparrow$}}}}
 \put(445.00,57.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Full density derivative}}}
 \put(445.00,42.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $v_{x,i}=w_i^{-1}\partial E_x/\partial n_i$}}}
@@ -151,9 +159,9 @@ question.
 \put(117.00,56.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Separate explicit wavelet representation}}}
 \put(117.00,39.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 4,320 fixed basis terms + fitted amplitudes}}}
 \put(117.00,24.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont evaluated on saved reference states}}}
-\put(250.00,5.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Density conditioning changes term coefficients; configuration conditioning scales the correction.}}}
+\put(250.00,5.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Term embeddings adapt individual coefficients; the alpha embedding scales the full correction.}}}
 \end{picture}\endgroup
-\caption{Two conditioning levels in the deployed atomic model. Density statistics $\bz[n]$ update the individual numerator coefficients during SCF; configuration metadata sets a fixed scalar $\alpha$. The potential is the complete derivative of the integrated energy, including the descriptor and coefficient paths. The explicit wavelet expansion is a separate saved-state representation and is not evaluated inside the deployed Pad\'e model.}
+\caption{Two embedding levels in the deployed atomic model. Embedding 1 consists of one independently parameterized neural network for each numerator term: 231 networks for HSMP20 or 28 for HSMP6. They share density statistics $\bz[n]$ as inputs and update their coefficient shifts during SCF. Embedding 2 maps configuration metadata into kernel features whose learned readout sets a single $\alpha$ for the full Pad\'e correction; this amplitude is fixed during SCF. The potential includes the complete density derivative through the descriptors and term embeddings. The explicit wavelet expansion is a separate saved-state representation.}
 \label{fig:architecture}
 \end{figure*}
 
@@ -290,7 +298,7 @@ the parent preprocessing. HSMP20 retains all twenty components and is therefore
 a rotation/scaling, whereas HSMP6 compresses the same twenty raw inputs to six.
 The deployed parent uses no wavelet projection or teacher stage.
 
-\subsection{Density conditioning of individual polynomial terms}
+\subsection{Term embeddings: one network per numerator coefficient}
 
 We use regularized local factors
 \begin{align}
@@ -315,7 +323,9 @@ $\rho_0=10^{-12}$ electrons/bohr$^3$, to reduce low-density embedding responses.
 This is a documented change to the functional while retaining the learned
 parameter artifact; its numerical evidence is reported in Sec.~\ref{sec:numerical}.
 
-Every numerator coefficient has its own four-unit network:
+The first embedding level comprises one separately parameterized neural map
+for each numerator term. Every map receives the same two density statistics
+$\bz[n]=(z_1[n],z_2[n])$ and contains four hidden units:
 \begin{align}
  g_{jh}(\bz)&=\tanh\!\left(\sum_{a=1}^2B_{jha}z_a+b_{jh}\right),\\
  \ell_j(\bz)&=\sum_{a=1}^2A^{\mathrm{emb}}_{ja}z_a
@@ -323,13 +333,19 @@ Every numerator coefficient has its own four-unit network:
  p_j^{\mathrm{eff}}(\bz)&=p_j+0.25\tanh\ell_j(\bz).
  \label{eq:coefficients}
 \end{align}
-These networks share the two inputs but have separate learned weights.
-For the polynomial basis $\phi_j(\bu)$, the term is
+The index $j$ identifies both a polynomial term and its own network. Thus
+HSMP20 has 231 term embeddings and HSMP6 has 28. Their inputs are shared,
+but their hidden and output weights are distinct. For the polynomial basis
+$\phi_j(\bu)$, term $j$ is
 $[p_j+0.25\tanh\ell_j(\bz)]\phi_j(\bu)$: the bounded additive coefficient
-shift multiplies its corresponding monomial. The learned parameters remain
-fixed during SCF; their effective coefficients change through $\bz[n]$.
-All numerator terms, including the constant, are conditioned. Denominator
-coefficients are unconditioned in the selected parent.
+shift multiplies its corresponding monomial. All term embeddings are trained
+jointly with the Pad\'e coefficients through the integrated energy and response
+loss. Their learned parameters remain fixed during SCF, while their outputs
+and hence the effective coefficients change through $\bz[n]$. All numerator
+terms, including the constant, are conditioned. Denominator coefficients are
+unconditioned in the selected parent. The separate configuration embedding
+introduced in Sec.~\ref{sec:alpha} controls $\alpha$ at the level of the full
+correction.
 
 \subsection{Rational energy and stability construction}\label{sec:stability}
 
@@ -474,10 +490,11 @@ Eq.~\eqref{eq:loss}, with response rows multiplied by $\sqrt{0.01}$ and all
 atom rows by $1/\sqrt7$. This makes Eq.~\eqref{eq:waveletfit} a normalized
 energy-plus-response fit rather than a sum of unweighted pointwise errors.
 
-\subsection{Configuration-to-amplitude prediction}\label{sec:alpha}
+\subsection{Configuration embedding for the correction amplitude}\label{sec:alpha}
 
-The second conditioning level calibrates the frozen parent against total
-energies:
+The second embedding level produces a single amplitude $\alpha(c)$ for the
+entire Pad\'e correction. It calibrates the frozen parent, including all of
+its term embeddings, against total energies:
 \begin{align}
  E_x[n;c]&=E_{\mathrm{PBEx}}[n]\nonumber\\
    &\quad+\alpha(c)\{E_{\mathrm{parent}}[n]-E_{\mathrm{PBEx}}[n]\},\\
@@ -499,10 +516,15 @@ electrons. With seven training centers, the selected predictor is
  \alpha(c)&=-1+3\operatorname{sigmoid}[\log2+s(c)].
  \label{eq:kernel}
 \end{align}
+The seven kernel features form the configuration embedding $\mathbf k(c)$.
+Its learned readout $s(c)=\vec\beta^{\mathrm T}\mathbf k(c)$ sets $\alpha$.
 The output lies in $(-1,2)$; a zero score yields $\alpha=1$. Negative values
-reverse the parent correction relative to PBEx. The predictor is a kernel
-feature representation followed by a learned vector product, evaluated once
-per configuration. It is not an uncertainty probability.
+reverse the parent correction relative to PBEx. The embedding and readout
+are evaluated once before SCF. Their inputs $(Z,N_v)$ remain fixed, so
+$\partial\alpha/\partial n_i=0$ during the density variation. In contrast,
+the term embeddings respond through $\bz[n]$ and their derivatives contribute
+to the potential. The sigmoid supplies a bounded amplitude, not an uncertainty
+probability.
 
 The transformed targets and kernel-ridge solve are
 \begin{align}
@@ -525,8 +547,12 @@ Combining both levels gives
  S_i[n]&=\frac{\sum_j[p_j+0.25\tanh\ell_j(\bz[n])]\phi_j(\bu_i)}{Q(\bu_i)}.
  \label{eq:combined}
 \end{align}
-Thus density conditioning changes individual term coefficients during SCF,
-whereas configuration conditioning fixes the overall correction amplitude.
+The two embedding levels therefore act at different positions in the same
+expression: $\ell_j(\bz[n])$ controls each numerator coefficient inside the
+rational function, and $\alpha(c)$ scales the full bounded correction outside
+it. Their training roles also differ: the term embeddings learn jointly from
+exchange energies and potential responses, while the configuration embedding
+and readout fit total-energy calibration amplitudes with the parent frozen.
 The calibrated correction bound is $|\alpha\delta F|\leq|\alpha|t/2\leq t$;
 the parent bound $t/2$ applies at $\alpha=1$. Because $c$ contains atomic
 and pseudopotential information, the complete model is explicitly
@@ -1421,8 +1447,10 @@ tested protocols. Its frozen radial parent reduces development independent-HF
 total-energy MAE from $42.86$ to $12.76$ mHa, improving all seven
 development atoms.
 
-The deployed 3D model separates density-dependent term coefficients from
-a configuration-predicted amplitude that remains fixed during SCF. The
+The deployed 3D model uses two embedding levels: a separate neural embedding
+for every numerator term and a configuration embedding for the overall
+amplitude. The term outputs respond to the SCF density; the predicted
+amplitude remains fixed during SCF. The
 frozen predictor gives training total-energy MAE $0.238$ mHa and improves
 both currently complete development comparisons. Exchange regressions,
 incomplete reference coverage, and measured runtime overhead show why
