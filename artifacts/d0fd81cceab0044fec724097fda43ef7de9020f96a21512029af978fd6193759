@@ -1,0 +1,48 @@
+\appendix
+\section{Reproducibility and supplementary numerical detail}\label{sec:archive}
+
+The numerical evidence is frozen to the records available on 8 December
+2026. Table~\ref{tab:ledger} maps descriptive model names to their archived
+identities. An experiment identifier can denote a runtime optimization or
+evaluation without identifying a newly trained model. The complete
+checksum/path manifest and the exported parameter files accompany the
+figure inputs.
+
+@@TAB_LEDGER@@
+@@TAB_ITERATIONS@@
+
+The retained radial parent uses model checksum
+\textnormal{c9ada2c2777652da}\ldots; the explicit wavelet artifact uses
+\textnormal{185f9bed7c20cebd}\ldots; and the frozen kernel predictor uses
+\textnormal{912ed05e3936756d}\ldots. The primary 3D summary begins
+\textnormal{fa227202611a27d4}\ldots, and the larger-box Pd summary begins
+\textnormal{a0e2033fc7f2e1f5}\ldots. These prefixes aid identification; the full
+checksums in the manifest are authoritative. The wavelet saved-state scorer
+is job 6936674, with regularization follow-up 6937444. The radial model
+SCFs and independent-HF references are jobs 5980190 and 5994335.
+The configuration-selection, predicted-alpha evaluation, and Pd box jobs
+are 7524895, 7526051, and 7645703, respectively.
+
+The predictor uses the standardized inputs in Eq.~\eqref{eq:configurationinputs}.
+Its kernel centers follow the seven training configurations in
+Table~\ref{tab:atoms}.
+The corresponding learned coefficients, shown here to ten significant
+digits, are
+\begin{align}
+ \vec\beta=(&-0.01023157277,-0.8842329474,1.094073000,\nonumber\\
+                  &-0.1058595254,0.1239377514,-3.379826770,\nonumber\\
+                  &1.998562133)^{\mathrm T}.
+\end{align}
+Full-precision means, scales, centers, coefficients, bounds, and
+pseudopotential hashes are retained in the exported predictor. Printed
+rounding is not used to regenerate the tabulated SCFs.
+
+The original development Pd endpoint and its rejected PBEx control remain
+in the attempt ledger. In the separate 54-bohr-box diagnostic, the PBEx
+and model total energies are $-124.92386533$ and $-124.93387190$ Ha;
+exchange energies are $-11.579809864756$ and $-11.562801726176$ Ha.
+SCF iteration counts are 35 and 84, with residuals
+$4.756\times10^{-10}$ and $4.971\times10^{-10}$. Both use eighteen
+explicit electrons, thirteen states, and matching initial-orbital hashes.
+Neither energy is converted to an HF error because an accepted matching
+54-bohr HF reference is unavailable.
