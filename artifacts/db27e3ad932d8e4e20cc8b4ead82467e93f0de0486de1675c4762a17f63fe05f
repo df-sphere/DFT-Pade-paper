@@ -1,0 +1,53 @@
+\begingroup\setlength{\unitlength}{1bp}\normalfont
+\begin{picture}(500,258)
+\put(8.00,110.00){\pc{light}{\rule{90.00bp}{45.00bp}}}
+\put(8.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(90.00,45.00){}}}
+\put(130.00,110.00){\pc{light}{\rule{105.00bp}{45.00bp}}}
+\put(130.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(105.00,45.00){}}}
+\put(270.00,110.00){\pc{light}{\rule{95.00bp}{45.00bp}}}
+\put(270.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(95.00,45.00){}}}
+\put(398.00,110.00){\pc{light}{\rule{94.00bp}{45.00bp}}}
+\put(398.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(94.00,45.00){}}}
+\put(130.00,178.00){\pc{light}{\rule{105.00bp}{68.00bp}}}
+\put(130.00,178.00){\pc{grid}{\linethickness{0.5bp}\framebox(105.00,68.00){}}}
+\put(270.00,178.00){\pc{light}{\rule{115.00bp}{68.00bp}}}
+\put(270.00,178.00){\pc{grid}{\linethickness{0.5bp}\framebox(115.00,68.00){}}}
+\put(270.00,18.00){\pc{light}{\rule{115.00bp}{58.00bp}}}
+\put(270.00,18.00){\pc{grid}{\linethickness{0.5bp}\framebox(115.00,58.00){}}}
+\put(398.00,30.00){\pc{light}{\rule{94.00bp}{40.00bp}}}
+\put(398.00,30.00){\pc{grid}{\linethickness{0.5bp}\framebox(94.00,40.00){}}}
+\put(8.00,17.00){\pc{light}{\rule{218.00bp}{53.00bp}}}
+\put(8.00,17.00){\pc{grid}{\linethickness{0.5bp}\framebox(218.00,53.00){}}}
+\put(53.00,139.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{10}{11}\selectfont Density $n$}}}
+\put(53.00,123.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont updates in SCF}}}
+\put(182.00,139.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont HSMP moments}}}
+\put(182.00,123.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont frozen PCA; $u_i$}}}
+\put(317.00,139.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont Bounded Pad\'e}}}
+\put(317.00,123.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $P(u_i,z)/[1+R(u_i)^2]$}}}
+\put(445.00,139.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Integrated energy}}}
+\put(445.00,123.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{10}{11}\selectfont $E_x[n;c]$}}}
+\put(114.00,133.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
+\put(252.00,133.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
+\put(382.00,133.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
+\put(182.00,220.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Density statistics $z[n]$}}}
+\put(182.00,205.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont updated each iteration}}}
+\put(327.00,235.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont Embedding 1}}}
+\put(327.00,221.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont One network per term}}}
+\put(327.00,207.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 231 (HSMP20); 28 (HSMP6)}}}
+\put(327.00,190.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $p_j+0.25\tanh\ell_j(z)$}}}
+\put(252.00,213.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
+\put(317.00,165.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.6}{$\downarrow$}}}}
+\put(53.00,155.00){\pc{blue}{\rule{0.35bp}{58.00bp}}}
+\put(53.00,213.00){\pc{blue}{\rule{71.00bp}{0.35bp}}}
+\put(327.00,63.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont Embedding 2: $\alpha$}}}
+\put(327.00,48.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Configuration $(Z,N_v)$}}}
+\put(327.00,33.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont kernel; fixed during SCF}}}
+\put(317.00,90.00){\makebox(0,0)[c]{\pc{orange}{\fontsize{10}{11}\selectfont \scalebox{1.6}{$\uparrow$}}}}
+\put(445.00,57.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Full density derivative}}}
+\put(445.00,42.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $v_{x,i}=w_i^{-1}\partial E_x/\partial n_i$}}}
+\put(445.00,90.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.6}{$\downarrow$}}}}
+\put(117.00,56.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Separate explicit wavelet representation}}}
+\put(117.00,39.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 4,320 fixed basis terms + fitted amplitudes}}}
+\put(117.00,24.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont evaluated on saved reference states}}}
+\put(250.00,5.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Term embeddings adapt individual coefficients; the alpha embedding scales the full correction.}}}
+\end{picture}\endgroup

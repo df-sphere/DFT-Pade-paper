@@ -1,0 +1,102 @@
+"""Assemble the single-file LaTeX manuscript from prose, archived tables, and vector figures."""
+import json,re
+from pathlib import Path
+from statistics import mean
+
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parent
+D=json.loads((HERE/'plot_data.json').read_text())
+text=(HERE/'manuscript_template.tex').read_text()
+for marker,name in [('RESULTS','results.tex'),('DISCUSSION','discussion.tex'),('APPENDIX','appendix.tex')]:
+    text=text.replace('@@'+marker+'@@',(HERE/name).read_text())
+
+def table(caption,label,columns,headers,rows,wide=True,extra=''):
+    env='table*' if wide else 'table'
+    return ('\\begin{'+env+'}[t]\n\\caption{'+caption+'}\n\\label{tab:'+label+'}\n'
+            '\\centering\\small\n'+extra+'\\begin{tabular}{'+columns+'}\n\\toprule\n'+
+            ' & '.join(headers)+r'\\'+'\n\\midrule\n'+
+            '\n'.join(r'\midrule' if row is None else ' & '.join(str(c) for c in row)+r'\\' for row in rows)+
+            '\n\\bottomrule\n\\end{tabular}\n\\end{'+env+'}\n')
+
+def figure(name,label,caption):
+    return ('\\begin{figure*}[t]\n\\centering\n'+(HERE/(name+'_inline.tex')).read_text()+
+            '\\caption{'+caption+'}\n\\label{fig:'+label+'}\n\\end{figure*}\n')
+
+replacements={}
+replacements['FIG_ARCH']=figure('fig01_architecture','architecture',r'Two embedding levels in the deployed atomic model. Embedding 1 consists of one independently parameterized neural network for each numerator term: 231 networks for HSMP20 or 28 for HSMP6. They share density statistics $\bz[n]$ as inputs and update their coefficient shifts during SCF. Embedding 2 maps configuration metadata into kernel features whose learned readout sets a single $\alpha$ for the full Pad\'e correction; this amplitude is fixed during SCF. The potential includes the complete density derivative through the descriptors and term embeddings. The explicit wavelet expansion is a separate saved-state representation.')
+replacements['FIG_WAVELET']=figure('fig02_wavelet','wavelet',r'Explicit wavelet fitting and comparison on the same saved radial states. Filled blue squares denote TRAIN and open orange squares development validation, with seven atoms in each partition. Panel (a) shows integrated exchange MAE and panel (b) the mean projected-response error norm, both in mHa on logarithmic scales. The fixed basis contains 4,320 terms. These are saved-state quantities, not relaxed SCF errors; the coefficients and frozen basis are included in the evidence archive.')
+replacements['FIG_RADIAL']=figure('fig03_radial','radial',r'Frozen radial HSMP20 parent versus PBEx at $\alpha=1$. Absolute independent-HF total and exchange errors are evaluated at each method\'s own SCF endpoint; both axes are logarithmic. The divider separates training from development atoms. All seven development atoms improve in both metrics. Zn and Cd illustrate training cases with improved exchange but increased total-energy error. Model SCFs use PBEx warm starts.')
+replacements['FIG_3D']=figure('fig04_three_dimensional','3d',r'Three-dimensional errors of the frozen HSMP20 model with configuration-predicted amplitudes. All model calculations use cold starts. Open gray squares show eligible PBEx controls and filled blue squares show accepted model endpoints with matching independent-HF references. Missing scores are labeled n/a and are not zero errors. Ar has a model/HF score without an accepted PBEx control; Ca, Sr, Pd, and Ba lack eligible model scores in this batch. Table~\ref{tab:3d} gives the distinct outcomes. Both panels use logarithmic scales.')
+replacements['FIG_ALPHA']=figure('fig05_alpha','alpha',r'Configuration-amplitude prediction. (a) Frozen kernel-predictor outputs for all fourteen configurations; negative Zn, Cd, and Pd amplitudes reverse the parent correction. (b) Dimensionless training alpha MAE and withheld-TRAIN-atom selection MAE for candidate families, on a logarithmic scale. The selection folds determine hyperparameters and are not independent validation. ELM denotes an extreme learning machine. No development energy target is used to set the displayed amplitudes.')
+replacements['FIG_RUNTIME']=figure('fig06_runtime','runtime',r'Matched runtime evidence under two separate protocols. (a) Two reversed-order Ne rounds with $\alpha=1$; each point is one full-process measurement. Optimized implementations preserve accepted endpoints and reduce the median time by $12.78\%$ for HSMP20 and $13.23\%$ for HSMP6. (b) One matched 54-bohr-box Pd comparison at fixed predicted $\alpha=-0.4013567134$; model runtime is $3.0855$ times PBEx. Historical controls from the predicted-alpha fourteen-atom study are excluded from this figure. The two panels use different time ranges.')
+
+configs=D['configurations'];train=[r for r in configs if r['partition']=='train'];dev=[r for r in configs if r['partition']=='development']
+assert len(train)==len(dev)==7, 'The configuration table must retain all fourteen atoms.'
+rows=[[a['symbol'],a['atomic_number'],a['valence_electrons'],b['symbol'],b['atomic_number'],b['valence_electrons']] for a,b in zip(train,dev)]
+replacements['TAB_ATOMS']=table(r'Atomic configurations. $N_v$ is the actual pseudopotential explicit-electron count, including retained semicore electrons. All configurations are closed-shell or closed-subshell; development denotes a set used in the research process, not a blind test. Pseudopotential checksums are retained in the exported predictor.','atoms','lrrlrr',['TRAIN atom','$Z$','$N_v$','Development atom','$Z$','$N_v$'],rows)
+replacements['TAB_SAFEGUARDS']=table(r'Stability construction and the property supplied by each ingredient. Analytical bounds apply to finite real inputs. Derivative checks and recorded SCFs provide separate implementation and convergence evidence.','safeguards',r'p{.23\textwidth}p{.32\textwidth}p{.36\textwidth}',['Ingredient','Implemented property','Role and scope'],[
+['PBEx reference',r'$E_x=E_{\mathrm{PBEx}}+\alpha\Delta E_x$','Defines the correction and the zero-amplitude control.'],
+['Positive denominator',r'$Q=1+R^2\geq1$','Eliminates real poles; floating-point finite-value checks remain necessary.'],
+['Outer saturation',r'$|\alpha\delta F|\leq|\alpha|t/2$','Bounds the enhancement correction; does not bound all potential derivatives.'],
+['Term conditioning',r'$|p_j^{\mathrm{eff}}-p_j|\leq0.25$','Bounds coefficient shifts, not base coefficients or monomials.'],
+['Smooth density weights',r'$h=n^3/(n^2+\rho_0^2)$; $h,h^\prime\to0$','Reduces global embedding sensitivity in low-density regions.'],
+['Complete derivative',r'$v_{x,i}=w_i^{-1}\partial E_x/\partial n_i$','Retains convolution, preprocessing, network, and normalization responses.']])
+rows=[]
+for r in D['fixed']:
+    label={'Wavelet, ridge 1e-8':r'Fixed wavelet, $\lambda_{\mathrm r}=10^{-8}$','Wavelet, ridge 0.01':r'Fixed wavelet, $\lambda_{\mathrm r}=0.01$'}.get(r['model'],r['model'])
+    vals=[r[split+'_'+metric] for metric in ['abs_exchange_error_mha','response_error_mha'] for split in ['train','validation']]
+    rows.append([label]+[f'{v:.8f}' if v<.001 else f'{v:.6f}' for v in vals])
+replacements['TAB_FIXED']=table(r'Saved-state exchange and projected-response errors (mHa), averaged over seven atoms per partition. Response columns are mean per-atom projected error norms, not pointwise potential MAEs. The explicit wavelet and source neural model use related basis provenance but are distinct fitted models.','fixed','lrrrr',['Model','TRAIN exchange','DEV exchange','TRAIN response','DEV response'],rows)
+rows=[]
+for label,r in zip(['PBEx','Direct HSMP20','Wavelet-derived 6','Direct HSMP6','Wavelet-derived 20'],D['projection_table'][1:]):
+    rows.append([label,r[1],r[2],r[4],r[5]])
+replacements['TAB_PROJECTION']=table(r'Saved-state projection comparison. Exchange MAEs are mHa; response norms and density-weighted, gauge-aligned potential MAEs are Ha. The six-component models have matching 567-parameter architectures and the recorded matched training budget. HSMP20 has a longer training history. Wavelet-derived projections feed Pad\'e models and are distinct from the fixed expansion in Table~\ref{tab:fixed}.','projection','lrrrr',['Input/model',r'\shortstack{TRAIN exchange\\(mHa)}',r'\shortstack{DEV exchange\\(mHa)}',r'\shortstack{DEV response\\(Ha)}',r'\shortstack{DEV potential\\(Ha)}'],rows)
+rows=[]
+for i,r in enumerate(D['radial']):
+    if i==7:rows.append(None)
+    rows.append(['Train' if r['partition']=='train' else 'Dev',r['atom']]+[f"{r[m+'_'+e]:.4f}" for e in ['total','exchange'] for m in ['pbe','model']])
+rows.append(None)
+for split in ['train','validation']:
+    rr=[r for r in D['radial'] if r['partition']==split]
+    rows.append(['Train' if split=='train' else 'Dev','MAE']+[f"{mean(r[m+'_'+e] for r in rr):.4f}" for e in ['total','exchange'] for m in ['pbe','model']])
+replacements['TAB_RADIAL']=table(r'Complete radial parent benchmark at $\alpha=1$. Absolute independent-HF errors in mHa, using each method\'s own converged orbitals. All fourteen model SCFs converge from PBEx warm starts. The original radial density-weighting convention is retained. Last rows are unweighted per-atom MAEs.','radial','llrrrr',['Set','Atom','PBEx total','HSMP20 total','PBEx exchange','HSMP20 exchange'],rows)
+rows=[[r[1],r[2],r[3],r[4]] for r in D['simple_table'][1:]]
+rows += [None,['MAE','43.061056','12.458565','21.032789']]
+replacements['TAB_SIMPLE']=table(r'HSMP--SIMPLE development comparison on seven radial atoms. Absolute own-orbital Fock exchange errors in mHa, with PBEx warm starts and full live descriptor derivatives. These are not independent-HF total-energy errors. All development cases complete; three SIMPLE training attempts fail before SCF.','simple','lrrr',['Atom','PBEx','HSMP','SIMPLE'],rows,wide=False)
+
+fmt=lambda x:'--' if x is None else f'{x:.6f}'
+status={'Be':'A','Ar':'P','Ca':'L','Sr':'H','Pd':'B','Xe':'A','Ba':'H'}
+rows=[]
+for i,r in enumerate(D['three']):
+    if i==7:rows.append(None)
+    vals=[]
+    for metric in ['total_energy_Ha','exchange_energy_Ha']:
+        vals.extend([fmt((r.get('pbex_errors_mha') or {}).get(metric)),fmt((r.get('errors_mha') or {}).get(metric) if r['accepted'] else None)])
+    rows.append(['Train' if r['partition']=='train' else 'Dev',r['atom'],f"{r['predicted_alpha']:.6f}"]+vals+['A' if r['partition']=='train' else status[r['atom']]])
+rows += [None,['Train','MAE','--','45.440492','0.237820','79.058805','41.799760','7/7']]
+replacements['TAB_3D']=table(r'Frozen predicted-alpha 3D evaluation: all fourteen requested configurations. Absolute independent-HF errors are mHa. A: accepted complete model/HF/PBEx comparison; P: accepted model/HF score, PBEx rejected; H: accepted model, matching HF absent; L: scheduler launch failed before SCF; B: original model converged but failed the boundary gate. Dashes denote unavailable/rejected scores. The separate 54-bohr Pd follow-up has accepted model/PBEx endpoints but no matching HF reference. Amplitudes are printed rounded; exported full precision is used in SCF.','3d','llrrrrrl',['Set','Atom',r'$\alpha$','PBEx total','Model total','PBEx exchange','Model exchange','Status'],rows,extra=r'\setlength{\tabcolsep}{4pt}'+'\n')
+rows=[]
+for i,r in enumerate(D['three']):
+    if i==7:rows.append(None)
+    def num(x):return '--' if x is None else f'{x:.3f}'
+    rows.append(['Train' if r['partition']=='train' else 'Dev',r['atom'],str(r['iterations']) if r.get('iterations') is not None else '--',num(r.get('model_minutes')),num(r.get('pbex_minutes')),'A' if r['partition']=='train' else status[r['atom']]])
+replacements['TAB_ITERATIONS']=table(r'Convergence and timing ledger for the original predicted-alpha 3D batch. Model times are full SCF-process minutes; PBEx times are historical controls from separate runs and do not establish matched speed ratios. Original attempt statuses follow Table~\ref{tab:3d}. Accepted numerical endpoints and available accuracy pairs remain distinct.','iterations','llrrrr',['Set','Atom','Model iterations','Model min','Historical PBEx min','Status'],rows)
+replacements['TAB_LEDGER']=table(r'Model and protocol identities retained for reproducibility. Versions distinguish mathematical changes, fitting, runtime optimization, and evaluation. The final two rows are evaluations of frozen artifacts, not parent refits.','ledger',r'lp{.28\textwidth}p{.46\textwidth}',['Archive identity','Descriptive role','Scientific distinction'],[
+[r'\textnormal{w16.15v}','Explicit fixed wavelet','4,320 fitted amplitudes; fixed transform and dictionary; saved-state evaluation.'],
+[r'\textnormal{w13.4v}','HSMP20 radial parent','Relative energy/OEP continuation; original global density weighting.'],
+[r'\textnormal{w13.5v}','3D functional adaptation','Smooth embedding weight; retained learned parameter artifact.'],
+[r'\textnormal{w16.19v}','Optimized runtime','FFT/workspace reuse with recorded energy/potential parity.'],
+[r'\textnormal{w16.38v/g04}','Frozen configuration predictor','Seven kernel weights; training-calibrated alpha labels.'],
+[r'\textnormal{w16.39v}','Predicted-alpha evaluation','Cold-start requested fourteen-configuration 3D batch.'],
+[r'\textnormal{w16.40v}','Pd domain diagnostic','54-bohr box at fixed spacing, parent, and amplitude.']])
+
+for key,value in replacements.items():text=text.replace('@@'+key+'@@',value)
+bib=(HERE/'bibliography.tex').read_text()
+text=text.replace('@@BIBLIOGRAPHY@@',bib)
+# Python raw strings used in captions preserve apostrophes without a TeX accent command.
+text=text.replace("method\\'s", "method's").replace("Pad\\'e", "Pad\\'e")
+assert '@@' not in text
+assert len(text)<100000,len(text)
+assert not any(ord(c)<32 and c not in '\n\t\r' for c in text)
+(ROOT/'paper_draft.tex').write_text(text)
+print('Assembled publication manuscript:',len(text),'characters,',text.count(r'\begin{figure*}'),'figures,',text.count(r'\begin{table'),'tables.')
