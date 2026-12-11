@@ -1,906 +1,1539 @@
-\newcommand{\papertitle}{A compact, bounded exchange functional on nonlocal density descriptors, trained through its exact functional derivative}
-% First manuscript draft, 2026-12-02.
-% REVTeX 4.2 working manuscript format for a DFT functional paper.
-% Final submission formatting can follow the invited issue's requirements.
-% Section plan: PAPER.txt; supervisor handoff: 01_framing.md--04_paper_outline.md.
+\newcommand{\papertitle}{Density-conditioned Padé exchange models for self-consistent pseudopotential atoms}
+% Publication manuscript prepared from FINAL_PAPER.txt; evidence through 2026-12-08.
+% Generated single-file source: publication_assets/build_manuscript.py.
 \documentclass[aps,prb,reprint,amsmath,amssymb,showkeys]{revtex4-2}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage[hidelinks]{hyperref}
-\setlength{\emergencystretch}{1.5em}
+% Driver-native color keeps the vector figures self-contained in the cached compiler.
+\def\pcink{0.13333 0.17255 0.21961}
+\def\pcblue{0.12941 0.40000 0.67451}
+\def\pcorange{0.70196 0.35686 0.08627}
+\def\pcteal{0.08627 0.49020 0.55294}
+\def\pcgray{0.45098 0.48235 0.51765}
+\def\pcgrid{0.86275 0.88627 0.90980}
+\def\pclight{0.95294 0.96471 0.97255}
+\newcommand{\pc}[2]{{\special{color push rgb \csname pc#1\endcsname}#2\special{color pop}}}
+\setlength{\emergencystretch}{2em}
 \newcommand{\dd}{\mathrm{d}}
-\newcommand{\bx}{\vec{x}}
-\newcommand{\bu}{\vec{u}}
-\newcommand{\bz}{\vec{z}}
-\newcommand{\br}{\vec{r}}
-\newcommand{\pending}{Pending}
+\newcommand{\br}{\mathbf r}
+\newcommand{\bu}{\mathbf u}
+\newcommand{\bz}{\mathbf z}
+\newcommand{\bx}{\mathbf x}
 \newcommand{\Ex}{E_{\mathrm{x}}}
 \newcommand{\vx}{v_{\mathrm{x}}}
 \begin{document}
-\title{A compact, bounded exchange functional on nonlocal density descriptors, trained through its exact functional derivative}
+\title{Density-conditioned Pad\'e exchange models for self-consistent pseudopotential atoms}
 \author{[Authors and affiliations to be confirmed]}
-\date{First manuscript draft --- 2 December 2026}
 \begin{abstract}
-Some accurate exchange-energy fitting does not by itself establish transfer to new
-systems or reliable self-consistent electronic structure. We formulate a compact
-exchange functional as a bounded, pole-free rational correction to Perdew--Burke--
-Ernzerhof exchange. Its inputs combine the density and its gradient with nonlocal
-neighborhood invariants, while small neural networks condition the rational
-coefficients on density-derived inhomogeneity measures. The potential is obtained
-from the complete functional derivative of the same energy, including all
-descriptor and conditioning dependencies. Training combines integrated exchange
-energies with optimized-effective-potential response information for closed-shell
-pseudopotential atoms. An archived saved-density comparison illustrates the need
-to distinguish fitting from transfer: a fixed wavelet expansion has a training
-mean absolute error of $7.93\times10^{-5}$ millihartree but a development-validation
-error of $258.70$ millihartree, whereas the retained twenty-component HSMP rational
-model gives $3.59$ and $14.76$ millihartree, respectively. In the archived
-fourteen-atom radial SCF benchmark, the same global HSMP20 model reduces
-development total-energy MAE from $42.86$ to $12.76$ millihartree relative to
-PBEx. Three-dimensional studies on four training atoms expose tradeoffs among
-total energy, exchange energy, and runtime under atom-dependent amplitude
-calibration. We establish a common
-evaluation framework for HSMP and SIMPLE descriptors, coefficient conditioning,
-functional form, and derivative supervision. Finite-window conditioning is
-introduced to address coupling between separated fragments. The localized-model
-comparisons and final self-consistent benchmark remain to be completed; this draft
-states their protocols without assigning unmeasured accuracy or stability gains.
+An explicit exchange-energy representation must provide both accurate integrated
+energies and a usable potential under self-consistent density relaxation. We
+investigate finite wavelet expansions and density-conditioned Pad\'e models for
+closed-subshell pseudopotential atoms. A 4,320-term wavelet expansion with fixed
+basis functions and exported amplitudes reproduces training exchange energies
+with a mean absolute error of $7.93\times10^{-5}$ mHa. Development comparisons
+favor a direct density-moment representation coupled to a bounded, pole-free
+rational correction to PBE exchange. Small neural networks condition each
+numerator coefficient on density statistics; the potential follows from the
+complete functional derivative. Training combines integrated Fock exchange
+energies and optimized-effective-potential responses. On seven radial development
+atoms, the frozen twenty-component parent reduces independent-Hartree--Fock
+total-energy MAE from $42.86$ to $12.76$ mHa. A separate configuration-based
+predictor sets the correction amplitude before three-dimensional SCF, reducing
+the training-configuration total-energy MAE from $45.44$ to $0.238$ mHa. Both
+currently complete three-dimensional development comparisons improve, while
+reference and control gaps limit broader assessment. Exchange regressions and
+measured runtime overhead identify remaining tradeoffs. The results establish
+an explicit wavelet fit and a self-consistent atomic modeling framework while
+separating representation, density conditioning, and configuration calibration.
 \end{abstract}
-\keywords{density functional theory; exchange functional;
-nonlocal descriptors; rational approximation; optimized effective potential;
-self-consistent field}
+\keywords{exchange functional; density functional theory; nonlocal descriptors;
+Pad\'e approximation; wavelet expansion; optimized effective potential}
 \maketitle
+\raggedbottom
 
-\section{Introduction}\label{sec:introduction}
+\section{Introduction}\label{sec:intro}
 
-Density functional theory expresses the ground-state electronic problem in terms
-of the density, while the Kohn--Sham construction provides a practical route to
-its solution through auxiliary single-particle equations\cite{hk,ks}. The
-exchange-correlation approximation determines both an energy and a potential.
-These two roles impose distinct demands on a learned model: it must reproduce
-reference energies and provide density derivatives that remain useful as the
-self-consistent field (SCF) iteration changes the density.
+Density functional theory reduces the electronic ground-state problem to a
+variational problem in the density, with the Kohn--Sham construction providing
+an auxiliary orbital description~\cite{hk,ks}. An approximate exchange functional
+enters this calculation twice: its value contributes to the total energy, and
+its density derivative determines the local potential. A useful learned
+representation must therefore be assessed as an energy model and as a component
+of the self-consistent equations.
 
-Nonlocal descriptors offer information about the density environment beyond
-semilocal variables. CIDER demonstrates how nonlocal features and exact scaling
-constraints can be combined in learned exchange models, with subsequent work
-extending the approach to molecular and solid-state applications\cite{cider22,cider24}.
-NeuralXC and differentiable Kohn--Sham models provide complementary approaches
-to learning electronic energy corrections and incorporating density or
-self-consistency information\cite{neuralxc,diffdft,ksreg}. These developments
-motivate a question beyond the achievable fitting error: which choices of
-representation, functional form, and supervision control the behavior of a
-learned functional when it is used variationally?
+Nonlocal density features extend the information available to a learned
+functional beyond semilocal variables. CIDER combines such features with exact
+constraints and demonstrates their use in learned exchange~\cite{cider22,cider24}.
+Physics can also enter through the training computation: differentiating
+Kohn--Sham iterations has been used to regularize learned functionals~\cite{ksreg}.
+These approaches motivate examining representation, physical supervision, and
+deployment together. Here we use energy and potential-response targets on saved
+states, followed by self-consistent evaluation and a separate scalar
+calibration; parent-model training does not differentiate an SCF trajectory.
 
-Here we study a bounded rational correction to PBE exchange\cite{pbe}.
-The model combines a small polynomial basis with nonlocal density descriptors
-and density-conditioned coefficients. This construction separates three choices
-that can be compared within one derivative-consistent implementation: the
-descriptor family, the energy mapping, and the information used to condition
-its coefficients. HSMP and SIMPLE therefore enter as alternative descriptor
-families in a common functional, rather than as unrelated end-to-end models.
-Their comparison includes both conditioned and unconditioned coefficients.
+Our initial representation used localized oscillatory functions in descriptor
+space, motivated by the multiscale approximation properties of
+wavelets~\cite{wavelets}. This route yields a finite, exported exchange equation
+with 4,320 fitted amplitudes. It also motivates comparing learned projections
+with direct density descriptors in a compact rational model. In the tested
+atomic protocols, the retained direct-descriptor Pad\'e model provides the
+stronger development performance. We report the explicit wavelet fit as a
+representation result and the direct Pad\'e model as the deployed model, with
+their different training and evaluation settings stated explicitly.
 
-The present scope is exchange-only electronic structure for closed-shell
-pseudopotential atoms. We distinguish exchange errors on saved reference
-densities from errors at each functional's own SCF state, and retain independent
-Hartree--Fock (HF) total energies as the primary self-consistent accuracy target.
-The framework also exposes a structural limitation of whole-system coefficient
-conditioning: separated, chemically different fragments can remain coupled
-through a shared density average. A finite-window construction addresses this
-mechanism and provides a concrete test of accuracy versus locality.
+The deployed construction combines multiscale density moments with a bounded
+correction to Perdew--Burke--Ernzerhof exchange (PBEx)~\cite{pbe}. Two conditioning
+mechanisms have distinct roles. Density statistics modify individual polynomial
+coefficients and respond to the evolving SCF density. A configuration predictor
+sets a scalar amplitude from atomic number and explicit pseudopotential electron
+count; that amplitude remains fixed during SCF. Figure~\ref{fig:architecture}
+summarizes this separation. The resulting calibrated energy is
+$E_x[n;c]$, where $c$ denotes configuration metadata.
 
-\section{Descriptors and functional form}\label{sec:functional}
+We assess this construction through saved-state fitting, a complete fourteen-atom
+radial parent benchmark, and three-dimensional deployment in SPARC~\cite{sparc}.
+The presentation connects each mathematical property to its implementation or
+numerical evidence, and each accuracy claim to a specified comparison. The
+HSMP--SIMPLE descriptor comparison, projection alternatives, and recorded
+loss-normalization experiment provide additional information about the tested
+models. The scope is exchange-only, closed-shell or closed-subshell
+pseudopotential atoms; transfer beyond this setting remains an empirical
+question.
 
-\subsection{Neighborhood invariants and preprocessing}\label{sec:descriptors}
+\begin{figure*}[t]
+\centering
+\begingroup\setlength{\unitlength}{1bp}\normalfont
+\begin{picture}(500,223)
+\put(8.00,110.00){\pc{light}{\rule{90.00bp}{45.00bp}}}
+\put(8.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(90.00,45.00){}}}
+\put(130.00,110.00){\pc{light}{\rule{105.00bp}{45.00bp}}}
+\put(130.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(105.00,45.00){}}}
+\put(270.00,110.00){\pc{light}{\rule{95.00bp}{45.00bp}}}
+\put(270.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(95.00,45.00){}}}
+\put(398.00,110.00){\pc{light}{\rule{94.00bp}{45.00bp}}}
+\put(398.00,110.00){\pc{grid}{\linethickness{0.5bp}\framebox(94.00,45.00){}}}
+\put(130.00,178.00){\pc{light}{\rule{105.00bp}{33.00bp}}}
+\put(130.00,178.00){\pc{grid}{\linethickness{0.5bp}\framebox(105.00,33.00){}}}
+\put(270.00,178.00){\pc{light}{\rule{95.00bp}{33.00bp}}}
+\put(270.00,178.00){\pc{grid}{\linethickness{0.5bp}\framebox(95.00,33.00){}}}
+\put(270.00,30.00){\pc{light}{\rule{95.00bp}{40.00bp}}}
+\put(270.00,30.00){\pc{grid}{\linethickness{0.5bp}\framebox(95.00,40.00){}}}
+\put(398.00,30.00){\pc{light}{\rule{94.00bp}{40.00bp}}}
+\put(398.00,30.00){\pc{grid}{\linethickness{0.5bp}\framebox(94.00,40.00){}}}
+\put(8.00,17.00){\pc{light}{\rule{218.00bp}{53.00bp}}}
+\put(8.00,17.00){\pc{grid}{\linethickness{0.5bp}\framebox(218.00,53.00){}}}
+\put(53.00,139.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{10}{11}\selectfont Density $n$}}}
+\put(53.00,123.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont updates in SCF}}}
+\put(182.00,139.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont HSMP moments}}}
+\put(182.00,123.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont frozen PCA; $u_i$}}}
+\put(317.00,139.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont Bounded Pad\'e}}}
+\put(317.00,123.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $P(u_i,z)/[1+R(u_i)^2]$}}}
+\put(445.00,139.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Integrated energy}}}
+\put(445.00,123.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{10}{11}\selectfont $E_x[n;c]$}}}
+\put(114.00,133.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
+\put(252.00,133.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
+\put(382.00,133.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
+\put(182.00,198.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Density statistics $z[n]$}}}
+\put(182.00,185.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont updated each iteration}}}
+\put(317.00,198.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Term coefficients}}}
+\put(317.00,185.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $p_j+0.25\tanh\ell_j(z)$}}}
+\put(252.00,194.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.7}{$\rightarrow$}}}}
+\put(317.00,165.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.6}{$\downarrow$}}}}
+\put(53.00,155.00){\pc{blue}{\rule{0.35bp}{39.00bp}}}
+\put(53.00,194.00){\pc{blue}{\rule{71.00bp}{0.35bp}}}
+\put(317.00,57.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Configuration $(Z,N_v)$}}}
+\put(317.00,42.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont kernel predictor: fixed $\alpha$}}}
+\put(317.00,90.00){\makebox(0,0)[c]{\pc{orange}{\fontsize{10}{11}\selectfont \scalebox{1.6}{$\uparrow$}}}}
+\put(445.00,57.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Full density derivative}}}
+\put(445.00,42.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $v_{x,i}=w_i^{-1}\partial E_x/\partial n_i$}}}
+\put(445.00,90.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{10}{11}\selectfont \scalebox{1.6}{$\downarrow$}}}}
+\put(117.00,56.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8.5}{9.5}\selectfont Separate explicit wavelet representation}}}
+\put(117.00,39.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 4,320 fixed basis terms + fitted amplitudes}}}
+\put(117.00,24.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont evaluated on saved reference states}}}
+\put(250.00,5.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Density conditioning changes term coefficients; configuration conditioning scales the correction.}}}
+\end{picture}\endgroup
+\caption{Two conditioning levels in the deployed atomic model. Density statistics $\bz[n]$ update the individual numerator coefficients during SCF; configuration metadata sets a fixed scalar $\alpha$. The potential is the complete derivative of the integrated energy, including the descriptor and coefficient paths. The explicit wavelet expansion is a separate saved-state representation and is not evaluated inside the deployed Pad\'e model.}
+\label{fig:architecture}
+\end{figure*}
 
-Let $n(\br)$ denote the spin-unpolarized electron density and
-$\sigma(\br)=|\nabla n(\br)|^2$. The HSMP representation used here contains
-monopole, squared dipole, and squared traceless-quadrupole invariants within
-balls of radii $R=0.5,1.0,1.5,2.0,2.5,3.0$ bohr. Define the normalized
-density-weighted moment
-\begin{equation}
- \langle f\rangle_R(\br)=\frac{1}{V_R}
- \int_{|\vec{a}|<R} n(\br+\vec{a})f(\vec{a}/R)\,\dd^3a.
-\end{equation}
-Here $V_R=4\pi R^3/3$. With $\vec{s}=\vec{a}/R$, the invariants are
+
+\section{Physical setting and explicit exchange representations}\label{sec:setting}
+
+\subsection{Pseudopotential Hamiltonian and reference quantities}
+
+We use atomic units. The explicit-electron density and one-electron operator are
 \begin{align}
- M_R&=\langle1\rangle_R, & \vec{d}_R&=\langle\vec{s}\rangle_R,\nonumber\\
- Q_R&=\langle3\vec{s}\vec{s}^{\mathrm T}
-                  -|\vec{s}|^2I\rangle_R,\nonumber\\
- S_{1,R}&=\vec{d}_R\cdot\vec{d}_R,
- &S_{2,R}&=Q_R:Q_R.
- \label{eq:moments}
+ n(\br)&=\sum_a f_a|\psi_a(\br)|^2,\\
+ \widehat H&=-\tfrac12\nabla^2+V_{\mathrm{PSP}}^{\mathrm{loc}}
+ +\widehat V_{\mathrm{PSP}}^{\mathrm{nl}}+v_{\mathrm H}[n]+\vx[n],
+ \label{eq:hamiltonian}
 \end{align}
-These eighteen nonlocal invariants, together with $n$ and $\sigma$, form the
-twenty-dimensional input $\bx$. The radial implementation evaluates the same
-three-dimensional neighborhood integrals for a spherical density.
-
-Each input is standardized using training-set statistics and then transformed
-by a frozen principal-component analysis (PCA):
+where $f_a$ denotes occupation. The exchange-only total energy is
 \begin{equation}
- \bu=U_K^{\mathrm T}
- \left[\frac{\bx-\vec{\mu}}{\vec{s}}
-       -\vec{\mu}_{\mathrm{PCA}}\right].
+ E_{\mathrm{tot}}=T_s+E_{\mathrm{PSP}}+E_{\mathrm H}+\Ex+E_{\mathrm{ion}},
+ \label{eq:total}
+\end{equation}
+with $T_s=\sum_a f_a\langle\psi_a|-\nabla^2/2|\psi_a\rangle$ and
+$E_{\mathrm H}=\frac12\int n(\br)v_{\mathrm H}(\br)\,\dd^3r$.
+The pseudopotential contribution includes its local and nonlocal projector
+parts. $E_{\mathrm{ion}}$ denotes the common ionic/reference convention of the
+solver. Correlation is excluded throughout. Matched comparisons use the same
+pseudopotential, electron count, occupations, relativistic convention, and
+discretization; $E_{\mathrm{tot}}$ is not an uncorrected sum of eigenvalues.
+
+For spin-resolved one-particle density matrices
+$\gamma_s(\br,\br')=\sum_a f_{as}\psi_{as}(\br)\psi_{as}^*(\br')$,
+Fock exchange is
+\begin{equation}
+ E_x^{\mathrm F}[\Phi]=-\frac12\sum_s\iint
+ \frac{|\gamma_s(\br,\br')|^2}{|\br-\br'|}\,\dd^3r\,\dd^3r'.
+ \label{eq:fock}
+\end{equation}
+It supplies integrated exchange targets and same-orbital diagnostics. The
+optimized effective potential (OEP) supplies a local potential reference for
+the orbital-dependent exchange problem~\cite{oep}. OEP and independent Hartree--Fock (HF)
+optimize different classes of effective operators and need not yield identical
+orbitals or energies. An exchange-hole energy-density convention likewise does
+not define a unique pointwise energy target. Our selected loss uses integrated
+energies and projected potential responses.
+
+Discrete exchange energies and potentials obey
+\begin{equation}
+ \Ex=\sum_i w_i e_x(i),\qquad v_x(i)=\frac{1}{w_i}\frac{\partial\Ex}{\partial n_i}.
+ \label{eq:discrete}
+\end{equation}
+Here $e_x$ is energy per volume. On the Cartesian grid,
+$w_i=\Delta x\Delta y\Delta z$; for spherical radial quadrature,
+$w_i=4\pi r_i^2w_i^{(r)}$. Radial calculations represent spherical
+three-dimensional atoms on a one-dimensional radial grid.
+
+\subsection{A finite explicit wavelet expansion}\label{sec:wavelet}
+
+Classical wavelet constructions resolve functions through localized scales
+and positions~\cite{wavelets}. We use a Gaussian-windowed oscillatory dictionary
+in descriptor space. Its finite implementation is wavelet-inspired; completeness
+or orthogonality is not assumed. Let $\bu^W_i$ be a frozen transformation of
+standardized input descriptors and let $x_{ik}=u^W_{i,c_k}$ select channel $c_k$.
+The exported basis and exchange expression are
+\begin{align}
+ \Phi_k(i)&=\frac{\lambda_k x_{ik}^2}{1+\lambda_k x_{ik}^2}
+ \exp\!\left[-\frac{(x_{ik}-b_k)^2}{2s_k^2}\right]\nonumber\\
+ &\hspace{1.4em}\times\cos\!\left[\omega_k(x_{ik}-b_k)+\varphi_k\right],\\
+ e_W(i)&=e_{\mathrm{LDAx}}(n_i)
+ \left[1+\sum_{k=1}^{4320}a_k\Phi_k(i)\right],\\
+ E_W&=\sum_iw_ie_W(i).
+ \label{eq:wavelet}
+\end{align}
+The transform, channels, centers $b_k$, widths $s_k$, frequencies $\omega_k$,
+phases $\varphi_k$, and gate parameters $\lambda_k$ are fixed. Only the scalar
+amplitudes $a_k$ are fitted. Evaluation uses the exported basis and amplitudes
+directly, without an amplitude-predicting network. The basis originates in an
+earlier neural model, so the coefficient-only fit retains that provenance.
+No Pad\'e distillation follows this particular fit.
+
+For a fixed basis, both the integrated energy and its density derivative are
+linear in $\mathbf a$. For atom $A$,
+\begin{align}
+ E_W[n_A]&=E_{\mathrm{LDAx}}[n_A]
+       +\sum_k M^E_{Ak}a_k,\\
+ M^E_{Ak}&=\sum_iw_i e_{\mathrm{LDAx}}(n_{Ai})\Phi_k(i),\\
+ C_Av_W&=C_Av_{\mathrm{LDAx}}+M^v_A\mathbf a.
+\end{align}
+$M^v_A$ contains the projected full derivative of each integrated basis
+contribution. Stacking normalized energy and response rows gives the bounded
+ridge problem
+\begin{equation}
+ \min_{|a_k|\leq0.5}\left\|M\mathbf a-\mathbf b\right\|^2
+             +\lambda_{\mathrm r}\|\mathbf a\|^2.
+ \label{eq:waveletfit}
+\end{equation}
+The 1,264 data rows constrain 4,320 amplitudes before ridge rows are appended.
+All 1,596 spatial quadrature points per atom contribute, but they do not
+constitute independent pointwise energy labels. The dense bounded solve uses
+the augmented system $[M;\sqrt{\lambda_{\mathrm r}}I]$ and target
+$[\mathbf b;0]$. Its row normalization matches the energy/response objective
+in Sec.~\ref{sec:training}. We compare $\lambda_{\mathrm r}=10^{-8}$ with a
+recorded training-holdout-selected value of $0.01$.
+
+\section{Density-conditioned Pad\'e model}\label{sec:model}
+
+\subsection{Multiscale moments and frozen preprocessing}
+
+For displacement $\mathbf a$, radius $R$, and $V_R=4\pi R^3/3$, define
+\begin{equation}
+ \langle f\rangle_R(\br)=V_R^{-1}\int_{|\mathbf a|\leq R}
+       f(\mathbf a/R)n(\br+\mathbf a)\,\dd^3a.
+\end{equation}
+We denote the multiscale density-moment bank by HSMP. It uses the rotational invariants
+\begin{align}
+ M_R&=\langle1\rangle_R,\qquad \mathbf d_R=\langle\mathbf y\rangle_R,\nonumber\\
+ Q_R&=\langle3\mathbf y\mathbf y^{\mathrm T}-|\mathbf y|^2I\rangle_R,\\
+ S_{1,R}&=\mathbf d_R\cdot\mathbf d_R,\qquad S_{2,R}=Q_R:Q_R,
+ \label{eq:hsmp}
+\end{align}
+where $\mathbf y=\mathbf a/R$. The six radii
+$R=(0.5,1,1.5,2,2.5,3)$ bohr supply eighteen neighborhood invariants.
+Together with $n$ and $\sigma=|\nabla n|^2$, they form twenty raw inputs.
+Radial evaluation integrates full spherical neighborhoods. Fixed physical
+radii do not impose exact uniform coordinate scaling.
+
+The frozen principal-component transformation is
+\begin{equation}
+ u_k=\sum_a A_{ka}\left(\frac{x_a-\mu_a}{s_a}-c_a\right).
  \label{eq:pca}
 \end{equation}
-Division is componentwise. The retained implementations do not divide the PCA
-coordinates by their eigenvalue scales; this is not PCA whitening. HSMP20 uses
-all twenty components, whereas HSMP6 retains the first six components of the
-same transformation. Both models require all twenty original inputs.
+Feature means and scales, PCA centering, and covariance eigenvectors use only
+training inputs. Covariance uses equal point weights rather than quadrature
+weights; stored raw-feature scales below $10^{-6}$ are replaced by unity in
+the parent preprocessing. HSMP20 retains all twenty components and is therefore
+a rotation/scaling, whereas HSMP6 compresses the same twenty raw inputs to six.
+The deployed parent uses no wavelet projection or teacher stage.
 
-SIMPLE supplies an alternative descriptor family with adaptive neighborhood
-scales (Medford and Suryanarayana, in preparation). The comparison replaces the
-descriptor inputs while retaining the downstream functional and training
-protocol. Its purpose is to measure the effect of descriptor choice and its
-interaction with coefficient conditioning. The derivation of SIMPLE is outside
-the scope of this paper; the final numerical specification of the selected
-SIMPLE variant will accompany the controlled comparison.
+\subsection{Density conditioning of individual polynomial terms}
 
-\subsection{A bounded, pole-free correction}\label{sec:rational}
-
-In atomic units, write the exchange functional as
-\begin{equation}
- \Ex^\theta[n]=\int e_{\mathrm{x}}^{\mathrm{LDA}}(n)
-       \left[F_{\mathrm{x}}^{\mathrm{PBE}}(n,\sigma)
-                   +\Delta F_{\mathrm{x}}^\theta(\bu,\bz)\right]\dd^3r.
- \label{eq:energy}
-\end{equation}
-The implementation uses $\bar n=n+\epsilon_n$, with
-$\epsilon_n=10^{-18}$ in atomic density units, in the fractional powers:
+We use regularized local factors
 \begin{align}
- e_{\mathrm{x}}^{\mathrm{LDA}}&=-C_{\mathrm{x}}n\bar n^{1/3},
- & C_{\mathrm{x}}&=\frac34\left(\frac3\pi\right)^{1/3},\nonumber\\
- D&=4(3\pi^2)^{2/3}\bar n^{8/3},
- &t&=\frac{\sigma}{\sigma+D},\nonumber\\
- F_{\mathrm{x}}^{\mathrm{PBE}}&=1+
-       \frac{\kappa\mu\sigma}{\kappa D+\mu\sigma}.
- \label{eq:baseline}
-\end{align}
-Here $\kappa=0.804$ and $\mu=0.2195149727645171$. The learned correction is
-\begin{equation}
- \Delta F_{\mathrm{x}}^\theta=
- \frac12 t\tanh\!\left(\frac{P_2(\bu,\bz)}{1+R_1(\bu)^2}\right),
- \label{eq:correction}
-\end{equation}
-where
-\begin{align}
- P_2(\bu,\bz)&=\sum_{j=1}^{N_P}\phi_j(\bu)p_j^{\mathrm{eff}}(\bz),\nonumber\\
- R_1(\bu)&=q_0+\sum_{k=1}^{K}q_k u_k,\qquad
- N_P=\frac{(K+1)(K+2)}{2}.
- \label{eq:polynomials}
-\end{align}
-The basis $\{\phi_j\}$ contains the constant, linear, and all distinct quadratic
-monomials. The denominator is at least one for real inputs, and
-$|\Delta F_{\mathrm{x}}^\theta|\leq t/2\leq1/2$. At zero density gradient the
-correction vanishes, recovering the regularized PBE exchange baseline. These
-properties constrain the energy expression; they do not alone establish bounds
-on every derivative or convergence of the SCF iteration.
-
-\subsection{Coefficient conditioning and locality}\label{sec:conditioning}
-
-Each numerator coefficient receives a bounded shift,
-\begin{align}
- p_j^{\mathrm{eff}}(\bz)&=p_j+\frac14\tanh\ell_j(\bz),\nonumber\\
- \ell_j(\bz)&=\vec{A}_j\cdot\bz+c_j
-   +\sum_{h=1}^{4}V_{jh}\tanh(\vec{B}_{jh}\cdot\bz+b_{jh}).
- \label{eq:embedding}
-\end{align}
-For two conditioning inputs, each coefficient network has nineteen trainable
-parameters. HSMP20 therefore has $231+21+19(231)=4641$ trainable parameters;
-HSMP6 has $28+7+19(28)=567$. The denominator coefficients are not conditioned.
-Network weights remain fixed during SCF, but their outputs change with the
-density through $\bz$.
-
-The historical global model uses the two density-weighted averages of $t$ and
-$t^2$. Its smooth-tail variant replaces the weight $n$ by
-$h(n)=n^3/(n^2+n_0^2)$, with $n_0=10^{-12}$ in atomic density units:
-\begin{equation}
- z_a=\frac{\int h(n(\br))t(\br)^a\,\dd^3r}
-           {\int h(n(\br))\,\dd^3r},\qquad a=1,2.
- \label{eq:global}
-\end{equation}
-This smoothing changes the low-density derivative but retains the global
-dependence. We propose a finite-window replacement,
-\begin{equation}
- z_a(\br)=
- \frac{\int K_{R_z}(\vec{a})h(n(\br+\vec{a}))
-                        t(\br+\vec{a})^a\,\dd^3a}
-      {\int K_{R_z}(\vec{a})h(n(\br+\vec{a}))\,\dd^3a},
+ D_n&=4(3\pi^2)^{2/3}(n+\epsilon)^{8/3},\quad
+ t=\frac{\sigma}{\sigma+D_n},\\
+ e_{\mathrm{LDAx}}&=-\frac34(3/\pi)^{1/3}n(n+\epsilon)^{1/3},\\
+ F_{\mathrm{PBE}}&=1+
+ \frac{\kappa\mu_{\mathrm{PBE}}\sigma}{\kappa D_n+\mu_{\mathrm{PBE}}\sigma},
  \label{eq:local}
-\end{equation}
-where $K_{R_z}$ has support within radius $R_z$. Equation~\eqref{eq:local}
-specifies the finite-density construction; a numerically defined vacuum limit
-and its derivative must be fixed before fitting. Localization changes the
-functional and requires retraining. Historical global models are retained as
-controls and are not relabeled as localized models.
-
-\subsection{Scope and constraints}
-
-The energy and derivative are defined for spin-unpolarized densities with zero
-correlation contribution. The bounded correction and pole-free denominator are
-explicit architectural properties. Fixed radii in bohr do not enforce the exact
-uniform-coordinate-scaling relation for exchange, and the expression does not
-impose one-electron self-interaction cancellation or the asymptotic exchange
-potential. These constraints are distinct from the fragment-additivity question
-addressed by finite-window conditioning.
-
-\section{Training and evaluation framework}\label{sec:training}
-
-\subsection{Complete functional derivative}
-
-For quadrature weights $W_i$, the discretized energy and potential satisfy
+\end{align}
+with $\epsilon=10^{-18}$ in density units, $\kappa=0.804$, and
+$\mu_{\mathrm{PBE}}=0.2195149727645171$. Two density statistics provide
+whole-atom context,
 \begin{equation}
- \Ex^\theta=\sum_l W_l e_{\mathrm{x},l}^\theta,
- \qquad
- v_{\mathrm{x},i}^\theta=
- \frac{1}{W_i}\frac{\partial\Ex^\theta}{\partial n_i}.
- \label{eq:derivative}
+ z_a[n]=\frac{\sum_i w_i h(n_i)t_i^a}{\max(\sum_i w_i h(n_i),10^{-30})},
+ \qquad a=1,2.
+ \label{eq:embedding}
 \end{equation}
-The derivative includes the density gradient, all neighborhood moments, the
-frozen affine PCA transformation, and the numerator and denominator of the
-conditioning averages. Off-diagonal dependencies are essential: changing one
-density sample changes descriptors at neighboring points, and changes global
-conditioning throughout the domain. Automatic differentiation supplies the
-training derivative; deployment must reproduce the same chain rule through the
-discrete gradient and convolution adjoints. Directional finite differences of
-the scalar energy provide an independent consistency check.
+The radial training form has $h(n)=n$. The deployed 3D form uses
+$h(n)=n^3/(n^2+\rho_0^2)$, with
+$\rho_0=10^{-12}$ electrons/bohr$^3$, to reduce low-density embedding responses.
+This is a documented change to the functional while retaining the learned
+parameter artifact; its numerical evidence is reported in Sec.~\ref{sec:numerical}.
+
+Every numerator coefficient has its own four-unit network:
+\begin{align}
+ g_{jh}(\bz)&=\tanh\!\left(\sum_{a=1}^2B_{jha}z_a+b_{jh}\right),\\
+ \ell_j(\bz)&=\sum_{a=1}^2A^{\mathrm{emb}}_{ja}z_a
+              +\sum_{h=1}^4V_{jh}g_{jh}(\bz)+c_j,\\
+ p_j^{\mathrm{eff}}(\bz)&=p_j+0.25\tanh\ell_j(\bz).
+ \label{eq:coefficients}
+\end{align}
+These networks share the two inputs but have separate learned weights.
+For the polynomial basis $\phi_j(\bu)$, the term is
+$[p_j+0.25\tanh\ell_j(\bz)]\phi_j(\bu)$: the bounded additive coefficient
+shift multiplies its corresponding monomial. The learned parameters remain
+fixed during SCF; their effective coefficients change through $\bz[n]$.
+All numerator terms, including the constant, are conditioned. Denominator
+coefficients are unconditioned in the selected parent.
+
+\subsection{Rational energy and stability construction}\label{sec:stability}
+
+For $K$ retained inputs, define
+\begin{align}
+ \vec\phi(\bu)&=[1,u_1,\ldots,u_K,\{u_ku_l\}_{k\leq l}],\\
+ P(\bu,\bz)&=\sum_jp_j^{\mathrm{eff}}(\bz)\phi_j(\bu),\\
+ R(\bu)&=q_0+\sum_{k=1}^Kq_ku_k,\\
+ Q(\bu)&=1+R(\bu)^2,\\
+ \delta F&=\tfrac12t\tanh(P/Q),\\
+ E_{\mathrm{parent}}[n]&=\sum_iw_i e_{\mathrm{LDAx}}(n_i)
+                       [F_{\mathrm{PBE}}(i)+\delta F_i].
+ \label{eq:parent}
+\end{align}
+HSMP20 contains 231 numerator coefficients, 21 denominator coefficients, and
+4,389 network parameters, for 4,641 learned parameters. HSMP6 has 28, 7,
+and 532, respectively, for 567. The squared affine denominator has $K+1$
+learned coefficients; it is not an independently parameterized quadratic form.
+
+The construction supplies explicit bounds,
+\begin{equation}
+ Q\geq1,\qquad |p_j^{\mathrm{eff}}-p_j|\leq0.25,\qquad
+ |\delta F|\leq\tfrac12t.
+ \label{eq:bounds}
+\end{equation}
+The positive denominator removes real poles, the outer saturation controls
+the enhancement correction, and $t=0$ removes that correction at zero gradient.
+These bounds constrain the energy representation; they do not bound every
+density derivative or certify SCF convergence. Table~\ref{tab:safeguards}
+separates the mathematical protections from their numerical roles.
+
+The smooth embedding weight has
+\begin{align}
+ h'(n)&=w_{\mathrm{tail}}+2w_{\mathrm{tail}}(1-w_{\mathrm{tail}}),\\
+ w_{\mathrm{tail}}&=\frac{n^2}{n^2+\rho_0^2}.
+\end{align}
+Both $h$ and $h'$ vanish as $n\to0$, whereas the original weight has
+$h'=1$. Above the normalization floor, the complete variation is
+\begin{align}
+ \dd z_a=\frac1M\sum_iw_i\bigl[&h'(n_i)(t_i^a-z_a)\dd n_i\nonumber\\
+             &+a h(n_i)t_i^{a-1}\dd t_i\bigr],
+ \label{eq:embeddingvariation}
+\end{align}
+where $M=\sum_iw_i h(n_i)$. The normalization derivative is essential.
+Smooth weighting modifies the
+energy and its consistent potential; it is not post-processing of $v_x$.
+
+\begin{table*}[t]
+\caption{Stability construction and the property supplied by each ingredient. Analytical bounds apply to finite real inputs. Derivative checks and recorded SCFs provide separate implementation and convergence evidence.}
+\label{tab:safeguards}
+\centering\small
+\begin{tabular}{p{.23\textwidth}p{.32\textwidth}p{.36\textwidth}}
+\toprule
+Ingredient & Implemented property & Role and scope\\
+\midrule
+PBEx reference & $E_x=E_{\mathrm{PBEx}}+\alpha\Delta E_x$ & Defines the correction and the zero-amplitude control.\\
+Positive denominator & $Q=1+R^2\geq1$ & Eliminates real poles; floating-point finite-value checks remain necessary.\\
+Outer saturation & $|\alpha\delta F|\leq|\alpha|t/2$ & Bounds the enhancement correction; does not bound all potential derivatives.\\
+Term conditioning & $|p_j^{\mathrm{eff}}-p_j|\leq0.25$ & Bounds coefficient shifts, not base coefficients or monomials.\\
+Smooth density weights & $h=n^3/(n^2+\rho_0^2)$; $h,h^\prime\to0$ & Reduces global embedding sensitivity in low-density regions.\\
+Complete derivative & $v_{x,i}=w_i^{-1}\partial E_x/\partial n_i$ & Retains convolution, preprocessing, network, and normalization responses.\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+\subsection{Complete nonlocal functional derivative}\label{sec:derivative}
+
+Writing $E=\sum_iw_i f(n_i,\sigma_i,\bu_i,\bz)$, with partial derivatives
+holding the other arguments fixed, gives
+\begin{align}
+ v_x(k)={}&f_n(k)
+ +\frac1{w_k}\sum_iw_if_\sigma(i)\frac{\partial\sigma_i}{\partial n_k}
+ \nonumber\\
+ &+\frac1{w_k}\sum_{i,b}w_if_{u_b}(i)\frac{\partial u_{ib}}{\partial n_k}
+ \nonumber\\
+ &+\frac1{w_k}\sum_a\left[\sum_iw_if_{z_a}(i)\right]
+                          \frac{\partial z_a}{\partial n_k}.
+ \label{eq:chain}
+\end{align}
+Density and gradient entries inside $\bu$ and $\bz$ contribute through their
+own paths in addition to the direct local dependence. If $D_l$ is the discrete
+derivative operator in direction $l$, then
+$\partial\sigma_i/\partial n_k=2\sum_l(D_ln)_i(D_l)_{ik}$.
+For a moment $m=Ln$, reverse differentiation uses $L^{\mathrm T}$ after
+including the derivatives of squared invariants. Matching convolution adjoints
+and quadrature factors therefore enter the potential explicitly.
+
+For $s=P/Q$ and fixed calibration amplitude $\alpha$,
+\begin{align}
+ \dd s&=(Q\dd P-P\dd Q)/Q^2,\\
+ \dd(\alpha\delta F)&=\tfrac\alpha2
+       [\dd t\tanh s+t(1-\tanh^2s)\dd s].
+ \label{eq:variation}
+\end{align}
+The derivative also includes the LDA prefactor, PBEx, all monomials, and all
+coefficient networks. Finite differences test the complete integrated energy:
+\begin{equation}
+ \frac{E[n+\eta\delta n]-E[n-\eta\delta n]}{2\eta}
+ \simeq\sum_iw_iv_x(i)\delta n_i.
+ \label{eq:fd}
+\end{equation}
+Admissible perturbations conserve electron number and preserve nonnegative
+density. Agreement across perturbation sizes checks implementation consistency,
+independently of agreement with OEP or HF.
+
+\section{Training, configuration calibration, and evaluation}\label{sec:training}
 
 \subsection{Joint energy and potential-response supervision}
 
-The reference exchange energy is the full Fock exchange evaluated on the saved
-exchange-only optimized-effective-potential (EXX-OEP) orbitals. It is distinct
-from the exchange energy at an independently optimized HF state. For atom $A$,
-a response projection $C_A$ acts on the potential and satisfies
-$C_A\vec{1}=0$, removing the arbitrary additive potential constant. The
-retained relative objective is
+For training atom $A$, let $E_A^{\mathrm{ref}}$ be integrated Fock exchange on
+the matched reference state and $C_A$ its saved number-conserving response
+projection, satisfying $C_A\mathbf1=0$. The parent objective is
 \begin{align}
- \mathcal{L}&=\frac1{N_{\mathrm{tr}}}\sum_A
- \left[\left(\frac{\Ex^\theta[n_A]-E_{\mathrm{x},A}^{\mathrm{ref}}}{s_{E,A}}\right)^2
- +\lambda_v\mathcal{L}_{v,A}\right],\label{eq:loss}\\
- \mathcal{L}_{v,A}&=\frac{\|C_A(v_{\mathrm{x},A}^\theta-v_{\mathrm{x},A}^{\mathrm{ref}})\|_2^2}
- {s_{v,A}^2},\nonumber\\
- s_{E,A}&=\max(|E_{\mathrm{x},A}^{\mathrm{ref}}|,1),\nonumber\\
- s_{v,A}^2&=\max(\|C_Av_{\mathrm{x},A}^{\mathrm{ref}}\|_2^2,10^{-2}),\nonumber
+ L_E(A)&=\left[\frac{E_{\mathrm{parent}}[n_A]-E_A^{\mathrm{ref}}}
+                    {\max(|E_A^{\mathrm{ref}}|,1\,\mathrm{Ha})}\right]^2,\\
+ L_v(A)&=\frac{\|C_A(v_{\mathrm{parent}}-v_{\mathrm{OEP}})\|^2}
+                     {\max(\|C_Av_{\mathrm{OEP}}\|^2,0.01\,\mathrm{Ha}^2)},\\
+ L_{\mathrm{parent}}&=\frac17\sum_{A\in\mathrm{TRAIN}}
+                          [L_E(A)+0.01L_v(A)].
+ \label{eq:loss}
 \end{align}
-with scales expressed in the implementation's atomic units and
-$\lambda_v=0.01$. All parameters receive gradients through the energy and
-potential losses. This training uses saved reference states; it does not unroll
-an SCF calculation. Setting $\lambda_v=0$ defines the energy-only control.
+The response target constrains energy changes along specified small,
+charge-preserving density variations and is insensitive to an additive
+potential constant. Both terms train the Pad\'e and network parameters, with
+mixed density/parameter derivatives retained for the response term. The selected
+objective has zero pointwise energy-loss weight. Scaling, virial,
+self-interaction, and asymptotic-tail penalties are not additional active losses.
 
-\subsection{Reference data and numerical audits}
+All 1,596 radial points on each of seven training atoms contribute to a
+full-batch update. The radial grid extends to 29.25 bohr. The retained parent
+continues a 1,000-epoch Adam fit at learning rate $0.003$ with a further
+1,000 epochs at $0.0003$ and fresh optimizer moments. Initialization uses
+$p=0$, $q_0=0.2$, other $q_k=0$, and seed 23; hidden weights have random
+scale 0.2 and the remaining network parameters start at zero. Checkpoints are
+selected by training loss at ten-epoch intervals, with earliest-tie selection.
+The selected initial checkpoint is epoch 980 and the continuation endpoint is
+epoch 1,000. Neither PCA nor the wavelet basis is refitted in this continuation.
 
-The training atoms are He, Ne, Mg, Zn, Kr, Cd, and Hg. Development validation
-uses Be, Ar, Ca, Sr, Pd, Xe, and Ba. All cases use the specified closed-shell
-pseudopotential configurations. The radial reference grid extends to
-$29.25$ bohr and contains $1596$ quadrature points, with
-$W_i=4\pi r_i^2w_i^{(r)}$. Integrated energies and response targets use complete
-grids. Preprocessing is fitted only to training inputs; model selection for a
-declared run must not use development-validation targets.
+For the wavelet solve, energy and response rows use the same denominators as
+Eq.~\eqref{eq:loss}, with response rows multiplied by $\sqrt{0.01}$ and all
+atom rows by $1/\sqrt7$. This makes Eq.~\eqref{eq:waveletfit} a normalized
+energy-plus-response fit rather than a sum of unweighted pointwise errors.
 
-Reference and model records identify pseudopotentials, electron counts,
-quadrature, numerical tolerances, source versions, and parameter hashes.
-Energy--potential derivative checks precede SCF interpretation. Because the
-development atoms have informed the broader research process, their performance
-is reported as development validation rather than as an untouched blind test.
+\subsection{Configuration-to-amplitude prediction}\label{sec:alpha}
 
-\subsection{Self-consistent deployment and controlled comparisons}
-
-The radial solver provides a controlled atomic setting. Three-dimensional
-deployment uses the real-space SPARC framework\cite{sparc}, with the learned
-potential inserted consistently into the exchange-only calculation. Models and
-HF references must use matched pseudopotentials and valence configurations.
-Grid, box, and solver convergence are assessed separately from functional error.
-PBEx warm-start and cold-start calculations are identified explicitly.
-
-Each controlled comparison changes one declared design choice while retaining
-the data, initialization policy, loss, and training budget. Parameter counts and
-tuning budgets accompany comparisons whose capacities cannot be exactly matched.
-The primary descriptor and architecture comparisons use the correction in
-Eq.~\eqref{eq:correction} without an additional calibrated multiplier.
-
-\subsection{Three distinct accuracy metrics}
-
-Let $\Phi_\theta$ be the converged orbitals of the learned functional, and
-$\Phi_{\mathrm{HF}}$ those of independent HF. The three signed diagnostics are
+The second conditioning level calibrates the frozen parent against total
+energies:
 \begin{align}
- \Delta X^{\mathrm{own}}&=\Ex^\theta[n_{\Phi_\theta}]
-                 -E_{\mathrm{x}}^{\mathrm{Fock}}[\Phi_\theta],\nonumber\\
- \Delta E^{\mathrm{HF}}&=E_{\mathrm{tot}}^\theta[\Phi_\theta]
-                 -E_{\mathrm{tot}}^{\mathrm{HF}}[\Phi_{\mathrm{HF}}],\nonumber\\
- \Delta X^{\mathrm{HF}}&=\Ex^\theta[n_{\Phi_\theta}]
-                 -E_{\mathrm{x}}^{\mathrm{Fock}}[\Phi_{\mathrm{HF}}].
+ E_x[n;c]&=E_{\mathrm{PBEx}}[n]\nonumber\\
+   &\quad+\alpha(c)\{E_{\mathrm{parent}}[n]-E_{\mathrm{PBEx}}[n]\},\\
+ v_x[n;c]&=v_{\mathrm{PBEx}}[n]\nonumber\\
+   &\quad+\alpha(c)\{v_{\mathrm{parent}}[n]-v_{\mathrm{PBEx}}[n]\}.
+ \label{eq:alpha}
+\end{align}
+Training labels $\alpha_A^*$ are the best recorded accepted scalar settings
+for minimizing $|E_{\mathrm{tot},A}(\alpha)-E_{\mathrm{tot},A}^{\mathrm{HF}}|$.
+They are recorded calibration outcomes, not certified global optima. The
+regression stage changes neither parent coefficients nor their networks.
+
+Let $\bx_c$ be standardized $[\log Z,\log N_v]$, where $N_v$ counts the
+explicit electrons retained by the actual pseudopotential, including semicore
+electrons. With seven training centers, the selected predictor is
+\begin{align}
+ k_j(c)&=\exp[-\|\bx_c-\bx_j\|^2/(2\ell^2)],\quad \ell=0.5,\\
+ s(c)&=\sum_{j=1}^7\beta_j k_j(c),\\
+ \alpha(c)&=-1+3\operatorname{sigmoid}[\log2+s(c)].
+ \label{eq:kernel}
+\end{align}
+The output lies in $(-1,2)$; a zero score yields $\alpha=1$. Negative values
+reverse the parent correction relative to PBEx. The predictor is a kernel
+feature representation followed by a learned vector product, evaluated once
+per configuration. It is not an uncertainty probability.
+
+The transformed targets and kernel-ridge solve are
+\begin{align}
+ y_A&=\log\frac{\alpha_A^*+1}{2-\alpha_A^*}-\log2,\\
+ L_\alpha&=\tfrac17\|K\vec\beta-\mathbf y\|^2
+                   +\lambda\vec\beta^{\mathrm T}K\vec\beta,\\
+ (K+7\lambda I)\vec\beta&=\mathbf y,\qquad\lambda=0.001.
+ \label{eq:kerneltraining}
+\end{align}
+Standardization and fitting exclude the withheld atom in each training-atom
+selection fold, where the diagonal increment is $6\lambda$. These folds
+select hyperparameters and do not constitute independent validation. The
+selected exported predictor is frozen for every 3D development calculation;
+development energy targets do not determine $\alpha$.
+
+Combining both levels gives
+\begin{align}
+ E_x[n;c]&=\sum_iw_i e_{\mathrm{LDAx}}(n_i)\Bigl[F_{\mathrm{PBE}}(i)\nonumber\\
+ &\hspace{5em}+\tfrac12\alpha(c)t_i\tanh S_i[n]\Bigr],\\
+ S_i[n]&=\frac{\sum_j[p_j+0.25\tanh\ell_j(\bz[n])]\phi_j(\bu_i)}{Q(\bu_i)}.
+ \label{eq:combined}
+\end{align}
+Thus density conditioning changes individual term coefficients during SCF,
+whereas configuration conditioning fixes the overall correction amplitude.
+The calibrated correction bound is $|\alpha\delta F|\leq|\alpha|t/2\leq t$;
+the parent bound $t/2$ applies at $\alpha=1$. Because $c$ contains atomic
+and pseudopotential information, the complete model is explicitly
+configuration-conditioned.
+
+\subsection{Atomic partitions and numerical protocol}\label{sec:protocol}
+
+Table~\ref{tab:atoms} lists the training and development configurations. All
+are closed shells or closed subshells in their specified pseudopotentials.
+The development atoms have informed the broader research program and are
+reported as development validation throughout. No untouched test set is
+claimed. Independent-HF, own-orbital exchange, and OEP references retain their
+distinct roles.
+
+\begin{table*}[t]
+\caption{Atomic configurations. $N_v$ is the actual pseudopotential explicit-electron count, including retained semicore electrons. All configurations are closed-shell or closed-subshell; development denotes a set used in the research process, not a blind test. Pseudopotential checksums are retained in the exported predictor.}
+\label{tab:atoms}
+\centering\small
+\begin{tabular}{lrrlrr}
+\toprule
+TRAIN atom & $Z$ & $N_v$ & Development atom & $Z$ & $N_v$\\
+\midrule
+He & 2 & 2 & Be & 4 & 4\\
+Ne & 10 & 8 & Ar & 18 & 8\\
+Mg & 12 & 10 & Ca & 20 & 10\\
+Zn & 30 & 20 & Sr & 38 & 10\\
+Kr & 36 & 8 & Pd & 46 & 18\\
+Cd & 48 & 20 & Xe & 54 & 8\\
+Hg & 80 & 20 & Ba & 56 & 10\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+The radial parent benchmark uses PBEx warm starts and no calibrated amplitude
+($\alpha=1$). Three-dimensional SPARC evaluations use cold starts, the smooth
+global embedding, and the frozen configuration predictor. Fast Fourier
+transforms implement moments and their adjoints. Shared transforms and private
+worker workspaces reduce runtime; energy/potential parity tests distinguish
+these implementation optimizations from a change to the functional.
+
+Accepted 3D endpoints pass the recorded finite-field, charge/occupation,
+derivative, and residual checks; the SCF residual threshold is $10^{-9}$.
+The boundary-density maximum must not exceed $10^{-12}$ electrons/bohr$^3$
+in the prescribed face band. This gate is a numerical acceptance criterion,
+not an energy-error bound. Model/HF/PBEx errors require compatible references
+and controls. Cold-start process times include initialization and output but
+exclude compilation, preflight, audits, and queueing. Historical PBEx times
+are identified separately from matched measurements.
+
+\subsection{Energy metrics and coverage}
+
+For converged model orbitals $\Phi_m$ and independent HF orbitals
+$\Phi_{\mathrm{HF}}$, define signed differences
+\begin{align}
+ \Delta X^{\mathrm{own}}&=E_x^m[n_m]-E_x^{\mathrm F}[\Phi_m],\\
+ \Delta E^{\mathrm{HF}}&=E_{\mathrm{tot}}^m[\Phi_m]
+                         -E_{\mathrm{tot}}^{\mathrm{HF}}[\Phi_{\mathrm{HF}}],\\
+ \Delta X^{\mathrm{HF}}&=E_x^m[n_m]-E_x^{\mathrm F}[\Phi_{\mathrm{HF}}].
  \label{eq:metrics}
 \end{align}
-Absolute independent-HF total-energy error is the primary SCF criterion; both
-exchange diagnostics are retained. Total energy includes kinetic,
-pseudopotential, Hartree, and exchange contributions, with zero correlation.
-Mean absolute errors (MAEs) are accompanied by per-atom values, convergence
-coverage, iterations, and elapsed time. A PBEx win requires an absolute-error
-reduction exceeding $0.2$ millihartree (mHa). Failed SCFs remain visible in
-coverage, and paired-subset statistics identify the atoms compared.
+Tables report absolute errors and unweighted per-atom MAEs in mHa
+($1\,\mathrm{mHa}=10^{-3}$ Ha). Independent-HF total energy is the primary
+SCF accuracy measure; both exchange diagnostics retain information about
+component errors. Saved-state exchange errors use the supplied reference
+density/orbitals and are separate from all three SCF metrics. A resolved PBEx
+win requires an absolute-error decrease greater than $0.2$ mHa. Planned-set
+coverage, accepted endpoints, and comparable accuracy pairs are reported
+separately; missing or rejected values are not assigned zero error.
 
 \section{Results}\label{sec:results}
 
-\subsection{Fitting accuracy and transfer}\label{sec:transfer}
+\subsection{Explicit wavelet fitting and representation selection}\label{sec:fitresults}
 
-An archived comparison on identical saved reference densities demonstrates a
-large separation between fitting accuracy and transfer to development atoms
-(Table~\ref{tab:saved}). A fixed wavelet expansion with $4320$ fitted coefficients,
-joint energy/OEP supervision, and ridge coefficient $10^{-8}$ achieves a training
-exchange MAE below $10^{-4}$ mHa, while its validation MAE is $258.70$ mHa.
-The retained HSMP20 rational model has a larger training error but a substantially
-smaller validation error in this evaluation. The comparison establishes the
-observed transfer difference between these archived models; it does not isolate
-functional form from capacity, regularization, or training history.
+The exported wavelet equation reproduces the seven integrated training
+exchange energies with MAE $7.934\times10^{-5}$ mHa at ridge strength
+$10^{-8}$ (Table~\ref{tab:fixed}; Fig.~\ref{fig:wavelet}). The representation
+is completely specified by its frozen transform, basis parameters, and 4,320
+amplitudes. Its training projected-response error remains $0.396$ mHa, and
+the separately measured gauge-aligned potential MAE is $1.821$ Ha. These
+quantities distinguish a highly accurate integrated fit from pointwise
+potential agreement.
 
-\begin{table}[t]
-\centering
-\setlength{\tabcolsep}{3pt}
-\caption{Archived integrated exchange-energy MAEs on saved EXX-OEP reference
-states, in mHa. These are not errors at independently converged model SCF states.
-The HSMP20 entry uses the historical global model.}
-\label{tab:saved}
-\begin{tabular}{lrr}
-\toprule
-Model & Training & Development\\
-\midrule
-PBE exchange & 43.87769 & 42.19512\\
-HSMP20 rational & 3.59082 & 14.75772\\
-Fixed wavelet & $7.93397\times10^{-5}$ & 258.70162\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The wavelet value is an integrated energy error, not a pointwise energy-density
-error or a total-energy error. Its archived score includes derivative checks
-but no SCF calculation. Thus it motivates transfer testing without establishing
-its self-consistent behavior. Pointwise fitting and SCF accuracy require a
-separate comparison under a common numerical protocol.
-
-\subsection{Radial self-consistent accuracy on fourteen atoms}\label{sec:radial}
-
-The archived global HSMP20 model provides a completed baseline on all fourteen
-atoms (Table~\ref{tab:radial}; Fig.~\ref{fig:radial}). Here ``radial'' denotes a
-one-dimensional representation of a spherical three-dimensional atomic density,
-not a physically one-dimensional atom. A single frozen model is used with no
-atom-dependent amplitude adjustment. Each exchange-only calculation is compared
-with the independent-HF solution for the same pseudopotential configuration;
-both total and exchange errors use each method's own converged orbitals.
-The model calculations start from PBEx and all fourteen converge in 8--11
-iterations. These results belong to the global-conditioning control, not to the
-proposed finite-window model.
-
-The total-energy MAE decreases from $42.366$ to $3.521$ mHa on the training
-atoms and from $42.863$ to $12.756$ mHa on development validation. These
-correspond to reductions by factors of $12.03$ and $3.36$, respectively.
-The model improves total energy beyond the $0.2$ mHa comparison margin on
-five of seven training atoms and all seven development atoms. Zn and Cd are
-the two training exceptions: their total-energy errors increase even though
-their exchange errors decrease. Independent-HF exchange MAEs decrease from
-$74.556$ to $9.251$ mHa on training and from $61.320$ to $13.613$ mHa on
-development validation. This component-wise distinction precludes interpreting
-an exchange improvement alone as a total-energy improvement.
-
-The reference audit compares independent-HF quadrature orders 133 and 267;
-the largest total-energy shift is $0.001296$ mHa. This finite refinement check
-does not establish a continuum limit. The final localized model still requires
-the same per-atom comparison, numerical audits, and convergence coverage.
+Increasing the ridge strength to $0.01$ changes the training exchange MAE to
+$2.815$ mHa and reduces development exchange MAE from $258.702$ to
+$41.282$ mHa. HSMP20 gives $3.591$ and $14.758$ mHa on the same training
+and development states. The direct Pad\'e model is therefore retained for
+atomic deployment, while the finite wavelet equation supplies the explicit
+representation result. The dictionary is expressive and underdetermined by
+the stacked data rows; this comparison establishes the behavior of these
+particular fitted models rather than an intrinsic ranking of wavelet and
+rational approximation families.
 
 \begin{table*}[t]
-\caption{Radial atomic benchmark for the frozen global HSMP20 model
-($\alpha=1$). Absolute independent-HF errors in mHa, evaluated at each method's
-own SCF endpoint. Dev denotes development validation, not a blind test.
-The last two rows are unweighted per-atom MAEs. All fourteen model SCFs converge;
-the model calculations use PBEx warm starts.}
-\label{tab:radial}
-\centering
-\begin{tabular}{llrrrr}
+\caption{Saved-state exchange and projected-response errors (mHa), averaged over seven atoms per partition. Response columns are mean per-atom projected error norms, not pointwise potential MAEs. The explicit wavelet and source neural model use related basis provenance but are distinct fitted models.}
+\label{tab:fixed}
+\centering\small
+\begin{tabular}{lrrrr}
 \toprule
-& & \multicolumn{2}{c}{Total-energy error} & \multicolumn{2}{c}{Exchange-energy error}\\
-Atom & Split & PBEx & HSMP20 & PBEx & HSMP20\\
+Model & TRAIN exchange & DEV exchange & TRAIN response & DEV response\\
 \midrule
-He & Train & 20.8118 & 0.0093 & 36.2148 & 1.5082\\
-Ne & Train & 72.0483 & 1.6874 & 123.5292 & 11.3145\\
-Mg & Train & 102.2532 & 1.8666 & 110.8019 & 8.8532\\
-Zn & Train & 2.6811 & 3.7576 & 109.6375 & 15.3719\\
-Kr & Train & 31.4531 & 1.2412 & 43.6541 & 1.9625\\
-Cd & Train & 11.2215 & 15.4734 & 84.4762 & 12.2377\\
-Hg & Train & 56.0956 & 0.6129 & 13.5759 & 13.5106\\
-\midrule
-Be & Dev & 42.4452 & 7.2107 & 40.5207 & 6.0307\\
-Ar & Dev & 59.2619 & 10.2073 & 81.4356 & 9.2013\\
-Ca & Dev & 70.9856 & 23.8674 & 75.2661 & 12.7615\\
-Sr & Dev & 55.6096 & 19.2120 & 55.5219 & 6.3370\\
-Pd & Dev & 18.5275 & 14.7637 & 122.3310 & 38.4533\\
-Xe & Dev & 20.2095 & 13.8126 & 26.8430 & 10.2601\\
-Ba & Dev & 33.0027 & 0.2211 & 27.3227 & 12.2443\\
-\midrule
-MAE & Train & 42.3664 & 3.5212 & 74.5557 & 9.2512\\
-MAE & Dev & 42.8632 & 12.7564 & 61.3201 & 13.6126\\
+Fixed wavelet, $\lambda_{\mathrm r}=10^{-8}$ & 0.00007934 & 258.701625 & 0.395532 & 122.302458\\
+Fixed wavelet, $\lambda_{\mathrm r}=0.01$ & 2.814659 & 41.281944 & 15.335679 & 36.011234\\
+Source neural model & 16.098232 & 101.643488 & 17.010673 & 188.021648\\
+HSMP20 & 3.590820 & 14.757718 & 5.198453 & 22.564003\\
+PBEx & 43.877694 & 42.195123 & 40.175241 & 30.524367\\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \begin{figure*}[t]
 \centering
-\begingroup\setlength{\unitlength}{1bp}
-\fontsize{8}{9}\selectfont
-\begin{picture}(500,330)
-\put(45.000,294.000){\makebox(0,0)[l]{(a) Absolute independent-HF total error (mHa; log scale)}}
-\linethickness{.2bp}
-\put(45.000,188.562){\line(1,0){448.000}}
-\put(39.000,188.562){\makebox(0,0)[r]{0.01}}
-\linethickness{.2bp}
-\put(45.000,208.762){\line(1,0){448.000}}
-\put(39.000,208.762){\makebox(0,0)[r]{0.1}}
-\linethickness{.2bp}
-\put(45.000,228.962){\line(1,0){448.000}}
-\put(39.000,228.962){\makebox(0,0)[r]{1}}
-\linethickness{.2bp}
-\put(45.000,249.162){\line(1,0){448.000}}
-\put(39.000,249.162){\makebox(0,0)[r]{10}}
-\linethickness{.2bp}
-\put(45.000,269.362){\line(1,0){448.000}}
-\put(39.000,269.362){\makebox(0,0)[r]{100}}
-\linethickness{.5bp}
-\put(45.000,178.000){\line(1,0){448.000}}
-\linethickness{.5bp}
-\put(45.000,178.000){\line(0,1){101.000}}
-\linethickness{.5bp}
-\put(269.000,178.000){\line(0,1){101.000}}
-\put(56.000,253.592){\linethickness{.6bp}\framebox(4,4){}}
-\put(62.000,185.883){\rule{4bp}{4bp}}
-\put(61.000,168.000){\makebox(0,0)[c]{He}}
-\put(88.000,264.486){\linethickness{.6bp}\framebox(4,4){}}
-\put(94.000,231.552){\rule{4bp}{4bp}}
-\put(93.000,168.000){\makebox(0,0)[c]{Ne}}
-\put(120.000,267.558){\linethickness{.6bp}\framebox(4,4){}}
-\put(126.000,232.437){\rule{4bp}{4bp}}
-\put(125.000,168.000){\makebox(0,0)[c]{Mg}}
-\put(152.000,235.614){\linethickness{.6bp}\framebox(4,4){}}
-\put(158.000,238.575){\rule{4bp}{4bp}}
-\put(157.000,168.000){\makebox(0,0)[c]{Zn}}
-\put(184.000,257.215){\linethickness{.6bp}\framebox(4,4){}}
-\put(190.000,228.858){\rule{4bp}{4bp}}
-\put(189.000,168.000){\makebox(0,0)[c]{Kr}}
-\put(216.000,248.173){\linethickness{.6bp}\framebox(4,4){}}
-\put(222.000,250.992){\rule{4bp}{4bp}}
-\put(221.000,168.000){\makebox(0,0)[c]{Cd}}
-\put(248.000,262.291){\linethickness{.6bp}\framebox(4,4){}}
-\put(254.000,222.668){\rule{4bp}{4bp}}
-\put(253.000,168.000){\makebox(0,0)[c]{Hg}}
-\put(280.000,259.844){\linethickness{.6bp}\framebox(4,4){}}
-\put(286.000,244.293){\rule{4bp}{4bp}}
-\put(285.000,168.000){\makebox(0,0)[c]{Be}}
-\put(312.000,262.772){\linethickness{.6bp}\framebox(4,4){}}
-\put(318.000,247.342){\rule{4bp}{4bp}}
-\put(317.000,168.000){\makebox(0,0)[c]{Ar}}
-\put(344.000,264.356){\linethickness{.6bp}\framebox(4,4){}}
-\put(350.000,254.794){\rule{4bp}{4bp}}
-\put(349.000,168.000){\makebox(0,0)[c]{Ca}}
-\put(376.000,262.214){\linethickness{.6bp}\framebox(4,4){}}
-\put(382.000,252.890){\rule{4bp}{4bp}}
-\put(381.000,168.000){\makebox(0,0)[c]{Sr}}
-\put(408.000,252.572){\linethickness{.6bp}\framebox(4,4){}}
-\put(414.000,250.580){\rule{4bp}{4bp}}
-\put(413.000,168.000){\makebox(0,0)[c]{Pd}}
-\put(440.000,253.334){\linethickness{.6bp}\framebox(4,4){}}
-\put(446.000,249.996){\rule{4bp}{4bp}}
-\put(445.000,168.000){\makebox(0,0)[c]{Xe}}
-\put(472.000,257.637){\linethickness{.6bp}\framebox(4,4){}}
-\put(478.000,213.721){\rule{4bp}{4bp}}
-\put(477.000,168.000){\makebox(0,0)[c]{Ba}}
-\put(157.000,273.000){\makebox(0,0)[c]{TRAIN}}
-\put(381.000,273.000){\makebox(0,0)[c]{Development}}
-\put(45.000,151.000){\makebox(0,0)[l]{(b) Absolute independent-HF exchange error (mHa; log scale)}}
-\linethickness{.2bp}
-\put(45.000,40.944){\line(1,0){448.000}}
-\put(39.000,40.944){\makebox(0,0)[r]{1}}
-\linethickness{.2bp}
-\put(45.000,79.318){\line(1,0){448.000}}
-\put(39.000,79.318){\makebox(0,0)[r]{10}}
-\linethickness{.2bp}
-\put(45.000,117.691){\line(1,0){448.000}}
-\put(39.000,117.691){\makebox(0,0)[r]{100}}
-\linethickness{.5bp}
-\put(45.000,35.000){\line(1,0){448.000}}
-\linethickness{.5bp}
-\put(45.000,35.000){\line(0,1){101.000}}
-\linethickness{.5bp}
-\put(269.000,35.000){\line(0,1){101.000}}
-\put(56.000,98.764){\linethickness{.6bp}\framebox(4,4){}}
-\put(62.000,45.793){\rule{4bp}{4bp}}
-\put(61.000,25.000){\makebox(0,0)[c]{He}}
-\put(88.000,119.213){\linethickness{.6bp}\framebox(4,4){}}
-\put(94.000,79.376){\rule{4bp}{4bp}}
-\put(93.000,25.000){\makebox(0,0)[c]{Ne}}
-\put(120.000,117.401){\linethickness{.6bp}\framebox(4,4){}}
-\put(126.000,75.288){\rule{4bp}{4bp}}
-\put(125.000,25.000){\makebox(0,0)[c]{Mg}}
-\put(152.000,117.225){\linethickness{.6bp}\framebox(4,4){}}
-\put(158.000,84.483){\rule{4bp}{4bp}}
-\put(157.000,25.000){\makebox(0,0)[c]{Zn}}
-\put(184.000,101.878){\linethickness{.6bp}\framebox(4,4){}}
-\put(190.000,50.180){\rule{4bp}{4bp}}
-\put(189.000,25.000){\makebox(0,0)[c]{Kr}}
-\put(216.000,112.880){\linethickness{.6bp}\framebox(4,4){}}
-\put(222.000,80.683){\rule{4bp}{4bp}}
-\put(221.000,25.000){\makebox(0,0)[c]{Cd}}
-\put(248.000,82.412){\linethickness{.6bp}\framebox(4,4){}}
-\put(254.000,82.332){\rule{4bp}{4bp}}
-\put(253.000,25.000){\makebox(0,0)[c]{Hg}}
-\put(280.000,100.636){\linethickness{.6bp}\framebox(4,4){}}
-\put(286.000,68.890){\rule{4bp}{4bp}}
-\put(285.000,25.000){\makebox(0,0)[c]{Be}}
-\put(312.000,112.269){\linethickness{.6bp}\framebox(4,4){}}
-\put(318.000,75.930){\rule{4bp}{4bp}}
-\put(317.000,25.000){\makebox(0,0)[c]{Ar}}
-\put(344.000,110.956){\linethickness{.6bp}\framebox(4,4){}}
-\put(350.000,81.381){\rule{4bp}{4bp}}
-\put(349.000,25.000){\makebox(0,0)[c]{Ca}}
-\put(376.000,105.885){\linethickness{.6bp}\framebox(4,4){}}
-\put(382.000,69.715){\rule{4bp}{4bp}}
-\put(381.000,25.000){\makebox(0,0)[c]{Sr}}
-\put(408.000,119.050){\linethickness{.6bp}\framebox(4,4){}}
-\put(414.000,99.764){\rule{4bp}{4bp}}
-\put(413.000,25.000){\makebox(0,0)[c]{Pd}}
-\put(440.000,93.773){\linethickness{.6bp}\framebox(4,4){}}
-\put(446.000,77.746){\rule{4bp}{4bp}}
-\put(445.000,25.000){\makebox(0,0)[c]{Xe}}
-\put(472.000,94.069){\linethickness{.6bp}\framebox(4,4){}}
-\put(478.000,80.692){\rule{4bp}{4bp}}
-\put(477.000,25.000){\makebox(0,0)[c]{Ba}}
-\put(157.000,130.000){\makebox(0,0)[c]{TRAIN}}
-\put(381.000,130.000){\makebox(0,0)[c]{Development}}
-\put(134.000,313.000){\linethickness{.6bp}\framebox(4,4){}}
-\put(143.000,315.000){\makebox(0,0)[l]{PBEx}}
-\put(220.000,313.000){\rule{4bp}{4bp}}
-\put(229.000,315.000){\makebox(0,0)[l]{HSMP20, $\alpha=1$}}
-\put(270.000,8.000){\makebox(0,0)[c]{Atom (spherical radial representation; each method at its own SCF endpoint)}}
+\begingroup\setlength{\unitlength}{1bp}\normalfont
+\begin{picture}(500,290)
+\put(42.00,275.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont (a) Integrated exchange MAE (mHa)}}}
+\put(42.00,181.25){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,181.25){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont $10^{-4}$}}}
+\put(42.00,203.75){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,203.75){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.01}}}
+\put(42.00,226.25){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,226.25){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,248.75){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,248.75){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 100}}}
+\put(42.00,170.00){\pc{ink}{\rule{448.00bp}{0.55bp}}}
+\put(76.00,178.12){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(84.00,251.39){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(167.00,229.31){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(175.00,242.43){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(258.00,237.83){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(266.00,246.83){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(349.00,230.50){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(357.00,237.40){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(440.00,242.73){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(448.00,242.53){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(82.00,158.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Wavelet}}}
+\put(173.00,158.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Wavelet}}}
+\put(264.00,158.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Source NN}}}
+\put(355.00,158.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20}}}
+\put(446.00,158.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont PBEx}}}
+\put(82.00,146.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $\lambda=10^{-8}$}}}
+\put(173.00,146.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $\lambda=0.01$}}}
+\put(42.00,138.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont (b) Projected response error (mHa)}}}
+\put(42.00,45.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,45.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.1}}}
+\put(42.00,64.50){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,64.50){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,84.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,84.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 10}}}
+\put(42.00,103.50){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,103.50){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 100}}}
+\put(42.00,45.00){\pc{ink}{\rule{448.00bp}{0.55bp}}}
+\put(76.00,54.65){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(84.00,103.20){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(167.00,85.62){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(175.00,92.85){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(258.00,86.50){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(266.00,106.85){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(349.00,76.46){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(357.00,88.89){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(440.00,93.78){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(448.00,91.45){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(82.00,33.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Wavelet}}}
+\put(173.00,33.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Wavelet}}}
+\put(264.00,33.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Source NN}}}
+\put(355.00,33.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20}}}
+\put(446.00,33.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont PBEx}}}
+\put(82.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $\lambda=10^{-8}$}}}
+\put(173.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont $\lambda=0.01$}}}
+\put(328.00,279.00){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(338.00,281.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN}}}
+\put(400.00,279.00){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(410.00,281.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont Development}}}
+\put(250.00,6.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont Saved densities; seven atoms per partition; logarithmic error scales}}}
 \end{picture}\endgroup
-\caption{Per-atom radial errors of PBEx (open squares) and the frozen
-global HSMP20 functional (filled squares). The vertical divider separates
-training and development atoms; both panels use logarithmic error scales.
-All development atoms improve in total and exchange energy. The Zn and Cd
-training results illustrate that better exchange agreement need not reduce
-the relaxed total-energy error. Numerical values are in Table~\ref{tab:radial}.}
+\caption{Explicit wavelet fitting and comparison on the same saved radial states. Filled blue squares denote TRAIN and open orange squares development validation, with seven atoms in each partition. Panel (a) shows integrated exchange MAE and panel (b) the mean projected-response error norm, both in mHa on logarithmic scales. The fixed basis contains 4,320 terms. These are saved-state quantities, not relaxed SCF errors; the coefficients and frozen basis are included in the evidence archive.}
+\label{fig:wavelet}
+\end{figure*}
+
+
+The wavelet-derived projection models are distinct from the coefficient-only
+expansion. They use learned wavelet projections as inputs to an embedded
+Pad\'e model. In the matched 567-parameter six-component comparison, direct
+HSMP6 has development saved-state exchange MAE $27.262$ mHa versus
+$33.838$ mHa for the wavelet-derived projection, while its training MAE is
+slightly higher ($9.610$ versus $8.957$ mHa). Wavelet20 gives $28.828$ mHa
+development MAE; centered wavelet PCA gives $29.004$ mHa. HSMP20 gives
+$14.758$ mHa with a longer training history. These results support the
+retained model choice without assigning the entire HSMP20 gain to projection
+alone. The corresponding historical radial independent-HF development
+total-energy MAEs are $32.233$, $28.208$, and $12.756$ mHa for wavelet6,
+wavelet20, and HSMP20, respectively. Earlier local-validation experiments
+favored a wavelet projection under a different target and protocol; the
+atomic result does not erase that evidence. Table~\ref{tab:projection}
+preserves the saved-state comparison and its units.
+
+\begin{table*}[t]
+\caption{Saved-state projection comparison. Exchange MAEs are mHa; response norms and density-weighted, gauge-aligned potential MAEs are Ha. The six-component models have matching 567-parameter architectures and the recorded matched training budget. HSMP20 has a longer training history. Wavelet-derived projections feed Pad\'e models and are distinct from the fixed expansion in Table~\ref{tab:fixed}.}
+\label{tab:projection}
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Input/model & \shortstack{TRAIN exchange\\(mHa)} & \shortstack{DEV exchange\\(mHa)} & \shortstack{DEV response\\(Ha)} & \shortstack{DEV potential\\(Ha)}\\
+\midrule
+PBEx & 43.877694 & 42.195123 & 0.030524 & 0.718796\\
+Direct HSMP20 & 3.590820 & 14.757718 & 0.022564 & 0.254307\\
+Wavelet-derived 6 & 8.957370 & 33.837513 & 0.033245 & 0.723460\\
+Direct HSMP6 & 9.609656 & 27.262029 & 0.031941 & 0.738412\\
+Wavelet-derived 20 & 6.886590 & 28.827543 & 0.054063 & 0.670396\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+\subsection{Radial self-consistent parent benchmark}\label{sec:radial}
+
+All fourteen frozen HSMP20 parent calculations converge from PBEx warm
+starts in 8--11 iterations. Table~\ref{tab:radial} and Fig.~\ref{fig:radial}
+compare each method at its own converged state against independent HF.
+Training total-energy MAE decreases from $42.366$ to $3.521$ mHa and
+development MAE from $42.863$ to $12.756$ mHa, corresponding to factors
+of $12.03$ and $3.36$. Five of seven training atoms and all seven
+development atoms improve beyond the $0.2$ mHa margin. The combined
+descriptive count is $12/14$; the development partition remains the relevant
+measure of transfer within this benchmark.
+
+Independent-HF exchange MAEs decrease from $74.556$ to $9.251$ mHa on
+training and from $61.320$ to $13.613$ mHa on development. Zn and Cd
+illustrate the difference between component and total accuracy: their
+exchange errors improve, while total-energy errors increase. All fourteen
+exchange errors decrease nominally, but the Hg improvement is only
+$0.065$ mHa, below the comparison margin. The often-associated $13/14$
+win count belongs to own-orbital Fock exchange, not independent-HF total
+energy.
+
+The independent-HF audit compares quadrature orders 133 and 267 and records
+a maximum total-energy change of $0.001296$ mHa. This finite refinement
+supports the reported radial reference comparison. The radial parent results
+use $h(n)=n$ and $\alpha=1$; they are separate from the smooth-embedding,
+predicted-amplitude 3D protocol.
+
+\begin{table*}[t]
+\caption{Complete radial parent benchmark at $\alpha=1$. Absolute independent-HF errors in mHa, using each method's own converged orbitals. All fourteen model SCFs converge from PBEx warm starts. The original radial density-weighting convention is retained. Last rows are unweighted per-atom MAEs.}
+\label{tab:radial}
+\centering\small
+\begin{tabular}{llrrrr}
+\toprule
+Set & Atom & PBEx total & HSMP20 total & PBEx exchange & HSMP20 exchange\\
+\midrule
+Train & He & 20.8118 & 0.0093 & 36.2148 & 1.5082\\
+Train & Ne & 72.0483 & 1.6874 & 123.5292 & 11.3145\\
+Train & Mg & 102.2532 & 1.8666 & 110.8019 & 8.8532\\
+Train & Zn & 2.6811 & 3.7576 & 109.6375 & 15.3719\\
+Train & Kr & 31.4531 & 1.2412 & 43.6541 & 1.9625\\
+Train & Cd & 11.2215 & 15.4734 & 84.4762 & 12.2377\\
+Train & Hg & 56.0956 & 0.6129 & 13.5759 & 13.5106\\
+\midrule
+Dev & Be & 42.4452 & 7.2107 & 40.5207 & 6.0307\\
+Dev & Ar & 59.2619 & 10.2073 & 81.4356 & 9.2013\\
+Dev & Ca & 70.9856 & 23.8674 & 75.2661 & 12.7615\\
+Dev & Sr & 55.6096 & 19.2120 & 55.5219 & 6.3370\\
+Dev & Pd & 18.5275 & 14.7637 & 122.3310 & 38.4533\\
+Dev & Xe & 20.2095 & 13.8126 & 26.8430 & 10.2601\\
+Dev & Ba & 33.0027 & 0.2211 & 27.3227 & 12.2443\\
+\midrule
+Train & MAE & 42.3664 & 3.5212 & 74.5557 & 9.2512\\
+Dev & MAE & 42.8632 & 12.7564 & 61.3201 & 13.6126\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\begingroup\setlength{\unitlength}{1bp}\normalfont
+\begin{picture}(500,319)
+\put(278.00,306.00){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(288.00,308.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont PBEx}}}
+\put(353.00,306.00){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(363.00,308.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20, alpha = 1}}}
+\put(42.00,308.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont Radial parent benchmark}}}
+\put(42.00,282.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont  (a) Absolute total-energy error (mHa)}}}
+\put(42.00,191.58){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,191.58){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.01}}}
+\put(42.00,207.98){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,207.98){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.1}}}
+\put(42.00,224.38){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,224.38){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,240.78){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,240.78){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 10}}}
+\put(42.00,257.18){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,257.18){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 100}}}
+\put(42.00,183.00){\pc{ink}{\rule{450.00bp}{0.55bp}}}
+\put(267.00,183.00){\pc{gray}{\rule{0.55bp}{82.00bp}}}
+\put(154.50,269.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN}}}
+\put(379.50,269.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Development}}}
+\put(53.07,244.00){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(59.07,189.02){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(58.07,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont He}}}
+\put(85.21,252.84){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(91.21,226.10){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(90.21,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ne}}}
+\put(117.36,255.33){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(123.36,226.82){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(122.36,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Mg}}}
+\put(149.50,229.40){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(155.50,231.80){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(154.50,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Zn}}}
+\put(181.64,246.94){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(187.64,223.91){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(186.64,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Kr}}}
+\put(213.79,239.60){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(219.79,241.88){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(218.79,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Cd}}}
+\put(245.93,251.06){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(251.93,218.89){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(250.93,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Hg}}}
+\put(278.07,249.07){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(284.07,236.45){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(283.07,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Be}}}
+\put(310.21,251.45){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(316.21,238.92){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(315.21,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ar}}}
+\put(342.36,252.73){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(348.36,244.97){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(347.36,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ca}}}
+\put(374.50,251.00){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(380.50,243.43){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(379.50,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Sr}}}
+\put(406.64,243.17){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(412.64,241.55){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(411.64,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Pd}}}
+\put(438.79,243.79){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(444.79,241.08){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(443.79,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Xe}}}
+\put(470.93,247.28){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(476.93,211.63){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(475.93,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ba}}}
+\put(42.00,147.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont  (b) Absolute exchange-energy error (mHa)}}}
+\put(42.00,52.83){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,52.83){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,83.98){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,83.98){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 10}}}
+\put(42.00,115.14){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,115.14){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 100}}}
+\put(42.00,48.00){\pc{ink}{\rule{450.00bp}{0.55bp}}}
+\put(267.00,48.00){\pc{gray}{\rule{0.55bp}{82.00bp}}}
+\put(154.50,134.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN}}}
+\put(379.50,134.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Development}}}
+\put(53.07,99.39){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(59.07,56.39){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(58.07,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont He}}}
+\put(85.21,115.99){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(91.21,83.65){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(90.21,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ne}}}
+\put(117.36,114.52){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(123.36,80.33){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(122.36,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Mg}}}
+\put(149.50,114.38){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(155.50,87.80){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(154.50,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Zn}}}
+\put(181.64,101.92){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(187.64,59.95){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(186.64,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Kr}}}
+\put(213.79,110.85){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(219.79,84.71){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(218.79,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Cd}}}
+\put(245.93,86.12){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(251.93,86.05){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(250.93,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Hg}}}
+\put(278.07,100.91){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(284.07,75.14){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(283.07,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Be}}}
+\put(310.21,110.36){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(316.21,80.85){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(315.21,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ar}}}
+\put(342.36,109.29){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(348.36,85.28){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(347.36,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ca}}}
+\put(374.50,105.17){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(380.50,75.81){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(379.50,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Sr}}}
+\put(406.64,115.86){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(412.64,100.20){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(411.64,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Pd}}}
+\put(438.79,95.34){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(444.79,82.33){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(443.79,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Xe}}}
+\put(470.93,95.58){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(476.93,84.72){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(475.93,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ba}}}
+\put(267.00,13.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont Independent-HF references; each method at its own self-consistent state}}}
+\end{picture}\endgroup
+\caption{Frozen radial HSMP20 parent versus PBEx at $\alpha=1$. Absolute independent-HF total and exchange errors are evaluated at each method's own SCF endpoint; both axes are logarithmic. The divider separates training from development atoms. All seven development atoms improve in both metrics. Zn and Cd illustrate training cases with improved exchange but increased total-energy error. Model SCFs use PBEx warm starts.}
 \label{fig:radial}
 \end{figure*}
 
-\subsection{HSMP versus SIMPLE: the role of embeddings}\label{sec:comparison}
 
-The central descriptor comparison crosses HSMP and SIMPLE with coefficient
-conditioning switched off or on (Table~\ref{tab:factorial}). Each cell requires
-an independently trained model. In the embedded arms, both descriptor families
-use the same finite-window conditioning policy selected through the locality
-comparison. The unembedded arms fit fixed coefficients; they are not obtained
-by disabling the networks after training.
+\subsection{Descriptor and training comparisons}\label{sec:comparisons}
+
+The recorded SIMPLE calculation provides a direct descriptor alternative
+(Table~\ref{tab:simple}). SIMPLE is treated as a supplied descriptor family
+from Medford and Suryanarayana (in preparation); its theory is outside the
+present account. All seven development calculations complete. Their
+own-orbital Fock exchange MAEs are $43.061$ mHa for PBEx, $12.459$ mHa
+for HSMP, and $21.033$ mHa for SIMPLE. SIMPLE improves on PBEx for six
+atoms and on HSMP for Ar, Xe, and Ba. Its larger aggregate error is dominated
+in part by Pd. These values rank the recorded fitted models under the stated
+radial protocol; they do not determine the best attainable performance of
+either descriptor family.
+
+Only four of seven SIMPLE training calculations complete, giving eleven
+accepted SCFs out of fourteen planned cases. The Zn, Kr, and Cd attempts
+fail at a startup grid-portability check before SCF. They therefore supply
+neither energy scores nor evidence of functional nonconvergence. No SIMPLE
+runtime advantage is established. A retrained descriptor-family by
+conditioning-on/off comparison is still needed to isolate the conditioning
+benefit at full HSMP or SIMPLE input.
 
 \begin{table}[t]
-\centering
-\setlength{\tabcolsep}{3pt}
-\caption{Four-model design for separating descriptor and conditioning effects.
-All entries denote pending matched training and SCF evaluations of the selected
-localized-model protocol, not a statement that no historical comparisons exist.}
-\label{tab:factorial}
-\begin{tabular}{lll}
+\caption{HSMP--SIMPLE development comparison on seven radial atoms. Absolute own-orbital Fock exchange errors in mHa, with PBEx warm starts and full live descriptor derivatives. These are not independent-HF total-energy errors. All development cases complete; three SIMPLE training attempts fail before SCF.}
+\label{tab:simple}
+\centering\small
+\begin{tabular}{lrrr}
 \toprule
-Descriptors & Fixed coefficients & Local conditioning\\
+Atom & PBEx & HSMP & SIMPLE\\
 \midrule
-HSMP & \pending & \pending\\
-SIMPLE & \pending & \pending\\
+Be & 40.710551 & 4.400343 & 32.186068\\
+Ar & 55.861626 & 9.983849 & 4.797704\\
+Ca & 68.932094 & 17.873930 & 19.882061\\
+Sr & 53.876531 & 13.229729 & 15.868967\\
+Pd & 35.287312 & 21.070077 & 59.905512\\
+Xe & 16.352823 & 15.381929 & 10.777294\\
+Ba & 30.406456 & 5.270098 & 3.811917\\
+\midrule
+MAE & 43.061056 & 12.458565 & 21.032789\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Comparing rows at fixed conditioning measures the effect of the descriptor
-family. Comparing columns within each row measures the effect of coefficient
-conditioning. Their interaction determines whether one descriptor family
-benefits more strongly from conditioning. Accuracy, convergence, and cost will
-be reported together, with capacity differences stated explicitly. The outcome
-will determine the extent of the SIMPLE discussion and the interpretation of
-adaptive versus fixed neighborhood scales.
 
-\subsection{Functional architecture and training choices}\label{sec:ablations}
+A separate matched continuation changes the energy-loss normalization from
+the relative form in Eq.~\eqref{eq:loss} to a common 1 Ha scale. Both arms
+retain OEP weight $0.01$ and use 1,000 updates from the same checkpoint.
+The common-scale arm achieves lower saved-state training energy MAE
+($0.188$ versus $3.591$ mHa), but larger development energy MAE
+($19.879$ versus $14.758$ mHa). Its development own-orbital SCF exchange
+MAE is also larger ($16.439$ versus $12.459$ mHa). This completed
+normalization comparison supports retaining the relative objective. It does
+not isolate energy-only versus energy-plus-response supervision, since both
+arms include the OEP term.
 
-The rational mapping will be compared with a multilayer perceptron receiving
-the same descriptor and conditioning information, with a common PBE baseline
-and outer correction bound. Comparable capacity and declared tuning budgets
-are required to attribute a difference to the mapping. The comparison does
-not presume that either form is more accurate.
+\subsection{Configuration prediction and three-dimensional accuracy}\label{sec:3d}
 
-Separate safeguard tests replace $\tfrac12t\tanh q$ by $\tfrac12tq$, with
-$q=P_2/(1+R_1^2)$, and replace $\tfrac14\tanh\ell_j$ by
-$\tfrac14\ell_j$. These changes preserve the small-input slope while removing
-one bound at a time. The denominator remains pole-free. The energy-only versus
-joint-supervision comparison changes only the response-loss weight under a
-matched training protocol. Final SCF errors, low-density potential behavior,
-and convergence provide the relevant outcomes for these tests; the controlled
-results are pending.
+The configuration regression evaluates 456 accepted fits using the same
+seven training calibration labels. Kernel ridge attains training alpha MAE
+$0.004396$ and withheld-training-atom selection MAE $0.233166$, compared
+with $0.463793$ and $0.466787$ for the previous bounded linear predictor.
+Figure~\ref{fig:alpha} reports the predicted amplitudes and the candidate
+selection errors. The kernel uses width $0.5$ and penalty $0.001$. Neural
+and extreme-learning-machine predictions average their three predefined
+seeds. The selection errors choose settings; they are not independent
+generalization estimates. Withheld Cd and Hg alpha errors of $0.438$ and
+$0.581$ identify residual sensitivity in the small training set.
 
-HSMP6 and HSMP20 provide an additional comparison of retained dimension and
-model capacity. Their parameter counts are $567$ and $4641$, respectively,
-but both evaluate the full set of raw neighborhood descriptors. Any runtime
-advantage must therefore be measured end to end. Existing checkpoints have
-different optimization histories and cannot by themselves establish the
-isolated effect of retaining six rather than twenty PCA components.
+\begin{figure*}[t]
+\centering
+\begingroup\setlength{\unitlength}{1bp}\normalfont
+\begin{picture}(500,280)
+\put(42.00,262.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont (a) Predicted correction amplitudes}}}
+\put(42.00,155.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,155.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont -1}}}
+\put(42.00,184.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,184.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0}}}
+\put(42.00,213.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,213.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,242.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,242.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 2}}}
+\put(56.00,210.80){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(58.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont He}}}
+\put(88.00,210.99){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(90.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ne}}}
+\put(120.00,217.51){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(122.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Mg}}}
+\put(152.00,171.53){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(154.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Zn}}}
+\put(184.00,212.22){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(186.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Kr}}}
+\put(216.00,170.21){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(218.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Cd}}}
+\put(248.00,204.99){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(250.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Hg}}}
+\put(280.00,210.23){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(282.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Be}}}
+\put(312.00,214.92){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(314.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ar}}}
+\put(344.00,215.36){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(346.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ca}}}
+\put(376.00,205.77){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(378.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Sr}}}
+\put(408.00,170.36){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(410.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Pd}}}
+\put(440.00,211.20){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(442.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Xe}}}
+\put(472.00,206.43){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(474.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ba}}}
+\put(266.00,155.00){\pc{gray}{\rule{0.35bp}{87.00bp}}}
+\put(148.00,234.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN}}}
+\put(378.00,234.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Development}}}
+\put(42.00,117.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont (b) Alpha-prediction MAE (dimensionless)}}}
+\put(42.00,50.06){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,50.06){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.01}}}
+\put(42.00,73.03){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,73.03){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.1}}}
+\put(42.00,96.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,96.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,34.00){\pc{ink}{\rule{448.00bp}{0.55bp}}}
+\put(77.00,86.33){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(85.00,86.40){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(83.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Linear}}}
+\put(167.00,79.31){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(175.00,90.65){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(173.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Quadratic}}}
+\put(257.00,39.86){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(265.00,79.47){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(263.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Kernel}}}
+\put(347.00,71.74){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(355.00,85.77){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(353.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont ELM}}}
+\put(437.00,53.70){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(445.00,85.37){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(443.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Neural}}}
+\put(195.00,2.00){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(205.00,4.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN fit}}}
+\put(293.00,2.00){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(303.00,4.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont Withheld-TRAIN selection}}}
+\end{picture}\endgroup
+\caption{Configuration-amplitude prediction. (a) Frozen kernel-predictor outputs for all fourteen configurations; negative Zn, Cd, and Pd amplitudes reverse the parent correction. (b) Dimensionless training alpha MAE and withheld-TRAIN-atom selection MAE for candidate families, on a logarithmic scale. The selection folds determine hyperparameters and are not independent validation. ELM denotes an extreme learning machine. No development energy target is used to set the displayed amplitudes.}
+\label{fig:alpha}
+\end{figure*}
 
-\subsection{Locality, extensivity, and fragment additivity}\label{sec:locality}
 
-Global conditioning can couple fragments even when their descriptor
-neighborhoods do not overlap. Let $H_A=\int_A h(n)\,\dd^3r$ for fragment $A$.
-For separated fragments $A$ and $B$, Eq.~\eqref{eq:global} gives
-\begin{equation}
- \bz^{AB}=\frac{H_A\bz^A+H_B\bz^B}{H_A+H_B}.
-\end{equation}
-The coefficients on each fragment are then evaluated at $\bz^{AB}$ rather
-than at its isolated value. Consequently, the additivity defect
-\begin{equation}
- \Delta_{\mathrm{add}}=Ex[n_A+n_B]-\Ex[n_A]-\Ex[n_B]
- \label{eq:additivity}
-\end{equation}
-need not vanish with increasing separation. Identical-fragment replication
-preserves the global average and is therefore an implementation control,
-rather than a decisive test of this coupling.
+The exported predictor and parent are then frozen for the full requested
+seven-training/seven-development 3D evaluation. Every training model SCF
+is accepted. Total-energy MAE decreases from $45.440492$ mHa for PBEx to
+$0.237820$ mHa for predicted-alpha HSMP20, with seven total-energy wins
+(Table~\ref{tab:3d}; Fig.~\ref{fig:3d}). Exchange MAE decreases from
+$79.058805$ to $41.799760$ mHa, but only four individual exchange errors
+improve. Zn, Cd, and Hg retain exchange regressions. Previously calibrated
+training scalars give total-energy MAE $0.108454$ mHa; replacing those
+individual labels with a frozen predictor increases that value to
+$0.237820$ mHa while retaining all seven training total-energy wins.
+These are fitting configurations for the calibration stage.
 
-Finite-window conditioning removes direct dependence on remote fragments once
-all neighborhoods relevant to the energy have disjoint fragment support.
-Physical density tails and finite numerical domains require a tolerance-based
-test. The proposed evaluation first uses separated frozen radial densities,
-then examines three-dimensional separated pairs and supercell controls.
-An inhomogeneous-cell test measures the spatial extent of a local perturbation;
-a physical vacancy formation energy is not expected to vanish. The retrained
-accuracy-versus-window-radius curve and numerical additivity defects remain
-pending.
+The original development batch accepts five model endpoints. Be, Ar, and Xe
+have eligible independent-HF references; only Be and Xe also have accepted
+PBEx controls. Their total errors decrease from $43.153$ to $11.633$ mHa
+and from $20.168$ to $14.129$ mHa, respectively, and both exchange errors
+improve. Ar has model total and exchange errors of $3.864$ and $0.308$ mHa,
+but its PBEx control is rejected. Sr and Ba converge and pass endpoint gates
+without matching accepted HF references. Ca fails at scheduler launch before
+entering SCF. Pd converges but fails the boundary-density gate in the original
+box. Thus the original batch contains thirteen actual model SCFs and twelve
+accepted endpoints, with two complete development accuracy comparisons.
 
-\subsection{Three-dimensional convergence and computational cost}\label{sec:sparc}
-
-Audited three-dimensional SPARC calculations provide complementary evidence
-for Ne, Kr, Zn, and Cd, all members of the training set
-(Table~\ref{tab:3d}; Fig.~\ref{fig:3d}). These are cold-start, exchange-only
-SCFs using the deployed global-conditioning models. Ne and Kr have eight
-pseudopotential electrons; Zn and Cd have twenty. Each accepted endpoint
-satisfies the recorded SCF residual threshold of $10^{-9}$ and is compared
-against its matched independent-HF reference. The numerical settings and
-source reports are retained with the supporting data.
-
-These studies vary a scalar correction amplitude,
-\begin{equation}
- E_{\mathrm{x}}^{(\alpha)}[n]=E_{\mathrm{x}}^{\mathrm{PBEx}}[n]
- +\alpha\bigl(E_{\mathrm{x}}^{\mathrm{parent}}[n]
-             -E_{\mathrm{x}}^{\mathrm{PBEx}}[n]\bigr),
- \label{eq:alpha}
-\end{equation}
-with the same constant $\alpha$ used in the potential during each SCF.
-Thus $\alpha=0$ is PBEx and $\alpha=1$ is the parent functional;
-negative values reverse the parent correction. This is a functional-amplitude
-study, separate from density mixing in the SCF solver. The amplitudes differ
-by atom and objective. They do not constitute a single transferable functional
-or an independent validation benchmark.
-
-For Ne, changing from the exchange-selected amplitudes to the total-energy
-selected amplitudes reduces total-energy errors from $16.772134$ to
-$0.028476$ mHa for HSMP6 and from $11.335002$ to $0.004807$ mHa for HSMP20.
-The corresponding exchange errors increase to $23.502$ and $16.878$ mHa,
-respectively, although both remain below PBEx ($127.832$ mHa).
-The Kr HSMP6 total-energy error is $0.005892$ mHa. These very small calibrated
-total-energy differences do not by themselves demonstrate accurate densities
-or convergence to the continuum HF limit.
-
-Zn and Cd expose a different tradeoff. For Zn, the exploratory HSMP6 amplitude
-$\alpha=-0.125$ lowers total-energy error from $15.199871$ to $3.805551$ mHa,
-while reducing exchange error by only $2.08\%$. HSMP20 at $\alpha=-0.25$
-lowers the Zn and Cd total-energy errors to $4.686471$ and $5.575481$ mHa,
-respectively, but both exchange errors become larger than PBEx.
-These amplitudes are individual tested settings; their results are not evidence
-of a learned amplitude-selection rule or a global optimum.
-
-Matched timing comparisons are available for the Ne, Kr, and HSMP6 Zn
-calculations, each with eight allocated CPU cores. The total-energy selected
-Ne HSMP6 calculation takes $7.031$ min versus $8.076$ min for PBEx, a
-$12.9\%$ reduction. Ne HSMP20 instead takes $1.96$ times the PBEx runtime.
-Kr HSMP6 is essentially tied with PBEx ($1.0015$ times), while Zn HSMP6
-takes $2.31$ times as long. Each setting has one timing measurement.
-The historical HSMP20 Zn/Cd controls used separate allocations and parallel
-layouts, so they do not support matched speed comparisons. Broader 3D
-development-set coverage, grid and box convergence, and a common benchmark
-of the final localized models remain pending.
+The later larger-box Pd test is reported separately below. Its accepted
+model and PBEx endpoints resolve the boundary rejection, but the absence of
+a matching larger-box HF reference still prevents an accuracy score.
+Table~\ref{tab:3d} preserves the original attempt outcomes rather than
+replacing rejected or incomplete entries with favorable subsets.
 
 \begin{table*}[t]
-\caption{Audited 3D atomic SCF results. All atoms belong to TRAIN; absolute
-independent-HF errors are in mHa and elapsed SCF times in minutes.
-``Exchange'' and ``total'' identify the amplitude-selection objective;
-``trial'' identifies a tested negative amplitude without an optimality claim.
-``Parent'' denotes $\alpha=1$. Amplitudes are rounded here; full precision is
-retained in the data. Rows marked $\dagger$ use historical, unmatched timings.
-Zn has two PBEx records because the HSMP6 and HSMP20 studies have separate
-controls. Every row is an accepted SCF endpoint.}
+\caption{Frozen predicted-alpha 3D evaluation: all fourteen requested configurations. Absolute independent-HF errors are mHa. A: accepted complete model/HF/PBEx comparison; P: accepted model/HF score, PBEx rejected; H: accepted model, matching HF absent; L: scheduler launch failed before SCF; B: original model converged but failed the boundary gate. Dashes denote unavailable/rejected scores. The separate 54-bohr Pd follow-up has accepted model/PBEx endpoints but no matching HF reference. Amplitudes are printed rounded; exported full precision is used in SCF.}
 \label{tab:3d}
-\centering
-\begin{tabular}{lllrrrrr}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrl}
 \toprule
-Atom & Method & Setting & $\alpha$ & Total error & Exchange error & Time & Iterations\\
+Set & Atom & $\alpha$ & PBEx total & Model total & PBEx exchange & Model exchange & Status\\
 \midrule
-Ne & PBEx & control & 0.000000 & 75.202758 & 127.832321 & 8.076 & 39\\
-Ne & HSMP6 & exchange & 1.612339 & 16.772134 & 0.016112 & 17.752 & 101\\
-Ne & HSMP6 & total & 1.321168 & 0.028476 & 23.502136 & 7.031 & 28\\
-Ne & HSMP20 & total & 0.995337 & 0.004807 & 16.877646 & 15.805 & 73\\
-Ne & HSMP20 & exchange & 1.136418 & 11.335002 & 0.093174 & 14.919 & 67\\
+Train & He & 0.993151 & 21.923236 & 0.008597 & 36.990609 & 1.556072 & A\\
+Train & Ne & 0.999529 & 75.202758 & 0.329741 & 127.832321 & 16.382456 & A\\
+Train & Mg & 1.224433 & 105.781897 & 0.387597 & 116.880333 & 7.028280 & A\\
+Train & Zn & -0.361068 & 15.199871 & 0.221089 & 124.964273 & 136.110407 & A\\
+Train & Kr & 1.042048 & 31.440622 & 0.019440 & 43.686908 & 0.454898 & A\\
+Train & Cd & -0.406636 & 13.881371 & 0.059589 & 87.757197 & 100.944711 & A\\
+Train & Hg & 0.792698 & 54.653687 & 0.638687 & 15.299991 & 30.121494 & A\\
 \midrule
-Kr & PBEx & control & 0.000000 & 31.440622 & 43.686908 & 12.165 & 24\\
-Kr & HSMP6 & total & 1.053963 & 0.005892 & 20.619627 & 12.182 & 21\\
+Dev & Be & 0.973602 & 43.152839 & 11.633467 & 40.030284 & 15.446210 & A\\
+Dev & Ar & 1.135155 & -- & 3.864089 & -- & 0.308177 & P\\
+Dev & Ca & 1.150496 & -- & -- & -- & -- & L\\
+Dev & Sr & 0.819547 & -- & -- & -- & -- & H\\
+Dev & Pd & -0.401357 & -- & -- & -- & -- & B\\
+Dev & Xe & 1.007035 & 20.167821 & 14.128773 & 26.802724 & 10.501246 & A\\
+Dev & Ba & 0.842380 & -- & -- & -- & -- & H\\
 \midrule
-Zn & PBEx & control & 0.000000 & 15.199871 & 124.964273 & 23.466 & 26\\
-Zn & HSMP6 & trial & -0.125000 & 3.805551 & 122.370505 & 54.144 & 59\\
-\midrule
-Zn & PBEx$^{\dagger}$ & control & 0.000000 & 15.199871 & 124.964273 & 23.403 & 26\\
-Zn & HSMP20$^{\dagger}$ & parent & 1.000000 & 49.505301 & 81.207862 & 39.768 & 46\\
-Zn & HSMP20$^{\dagger}$ & trial & -0.250000 & 4.686471 & 132.934349 & 67.441 & 62\\
-\midrule
-Cd & PBEx$^{\dagger}$ & control & 0.000000 & 13.881371 & 87.757197 & 40.828 & 33\\
-Cd & HSMP20$^{\dagger}$ & parent & 1.000000 & 38.756271 & 38.802314 & 45.901 & 98\\
-Cd & HSMP20$^{\dagger}$ & trial & -0.250000 & 5.575481 & 96.350925 & 63.877 & 97\\
+Train & MAE & -- & 45.440492 & 0.237820 & 79.058805 & 41.799760 & 7/7\\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \begin{figure*}[t]
 \centering
-\begingroup\setlength{\unitlength}{1bp}
-\fontsize{8}{9}\selectfont
-\begin{picture}(500,212)
-\put(79.000,169.000){\makebox(0,0)[r]{Ne / HSMP6}}
-\put(79.000,147.000){\makebox(0,0)[r]{Ne / HSMP20}}
-\put(79.000,125.000){\makebox(0,0)[r]{Kr / HSMP6}}
-\put(79.000,103.000){\makebox(0,0)[r]{Zn / HSMP6}}
-\put(79.000,81.000){\makebox(0,0)[r]{Zn / HSMP20}}
-\put(79.000,59.000){\makebox(0,0)[r]{Cd / HSMP20}}
-\put(88.000,199.000){\makebox(0,0)[l]{(a) Total-energy gain}}
-\linethickness{.5bp}
-\put(88.000,49.000){\line(1,0){145.000}}
-\linethickness{.5bp}
-\put(97.135,49.000){\line(0,1){129.000}}
-\put(97.135,38.000){\makebox(0,0)[c]{1}}
-\linethickness{.2bp}
-\put(127.482,49.000){\line(0,1){129.000}}
-\put(127.482,38.000){\makebox(0,0)[c]{10}}
-\linethickness{.2bp}
-\put(157.828,49.000){\line(0,1){129.000}}
-\put(157.828,38.000){\makebox(0,0)[c]{100}}
-\linethickness{.2bp}
-\put(188.175,49.000){\line(0,1){129.000}}
-\put(188.175,38.000){\makebox(0,0)[c]{$10^3$}}
-\linethickness{.2bp}
-\put(218.521,49.000){\line(0,1){129.000}}
-\put(218.521,38.000){\makebox(0,0)[c]{$10^4$}}
-\put(198.973,167.000){\rule{4bp}{4bp}}
-\put(222.418,145.000){\rule{4bp}{4bp}}
-\put(208.243,123.000){\rule{4bp}{4bp}}
-\put(113.386,101.000){\rule{4bp}{4bp}}
-\put(110.642,79.000){\rule{4bp}{4bp}}
-\put(107.157,57.000){\rule{4bp}{4bp}}
-\put(160.500,22.000){\makebox(0,0)[c]{PBEx error / model error}}
-\put(160.500,10.000){\makebox(0,0)[c]{higher is better}}
-\put(249.000,199.000){\makebox(0,0)[l]{(b) Exchange-energy gain}}
-\linethickness{.5bp}
-\put(249.000,49.000){\line(1,0){117.000}}
-\linethickness{.5bp}
-\put(259.337,49.000){\line(0,1){129.000}}
-\put(259.337,38.000){\makebox(0,0)[c]{1}}
-\linethickness{.2bp}
-\put(291.446,49.000){\line(0,1){129.000}}
-\put(291.446,38.000){\makebox(0,0)[c]{2}}
-\linethickness{.2bp}
-\put(333.891,49.000){\line(0,1){129.000}}
-\put(333.891,38.000){\makebox(0,0)[c]{5}}
-\linethickness{.2bp}
-\put(366.000,49.000){\line(0,1){129.000}}
-\put(366.000,38.000){\makebox(0,0)[c]{10}}
-\put(335.791,167.000){\rule{4bp}{4bp}}
-\put(351.129,145.000){\rule{4bp}{4bp}}
-\put(292.116,123.000){\rule{4bp}{4bp}}
-\put(258.308,101.000){\rule{4bp}{4bp}}
-\put(254.473,79.000){\rule{4bp}{4bp}}
-\put(253.009,57.000){\rule{4bp}{4bp}}
-\put(307.500,22.000){\makebox(0,0)[c]{PBEx error / model error}}
-\put(307.500,10.000){\makebox(0,0)[c]{higher is better}}
-\put(383.000,199.000){\makebox(0,0)[l]{(c) Runtime ratio}}
-\linethickness{.5bp}
-\put(383.000,49.000){\line(1,0){113.000}}
-\linethickness{.5bp}
-\put(410.695,49.000){\line(0,1){129.000}}
-\put(410.695,38.000){\makebox(0,0)[c]{1}}
-\linethickness{.2bp}
-\put(464.516,49.000){\line(0,1){129.000}}
-\put(464.516,38.000){\makebox(0,0)[c]{2}}
-\linethickness{.2bp}
-\put(496.000,49.000){\line(0,1){129.000}}
-\put(496.000,38.000){\makebox(0,0)[c]{3}}
-\put(397.930,167.000){\rule{4bp}{4bp}}
-\put(460.828,145.000){\rule{4bp}{4bp}}
-\put(408.808,123.000){\rule{4bp}{4bp}}
-\put(473.617,101.000){\rule{4bp}{4bp}}
-\put(439.500,81.000){\makebox(0,0)[c]{not matched}}
-\put(439.500,59.000){\makebox(0,0)[c]{not matched}}
-\put(439.500,22.000){\makebox(0,0)[c]{Model time / PBEx time}}
-\put(439.500,10.000){\makebox(0,0)[c]{lower is better}}
+\begingroup\setlength{\unitlength}{1bp}\normalfont
+\begin{picture}(500,319)
+\put(278.00,306.00){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(288.00,308.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont PBEx}}}
+\put(353.00,306.00){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(363.00,308.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20 + predicted alpha}}}
+\put(42.00,308.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont 3D frozen predictor}}}
+\put(42.00,282.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont  (a) Absolute total-energy error (mHa)}}}
+\put(42.00,191.58){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,191.58){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.01}}}
+\put(42.00,207.98){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,207.98){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.1}}}
+\put(42.00,224.38){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,224.38){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,240.78){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,240.78){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 10}}}
+\put(42.00,257.18){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,257.18){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 100}}}
+\put(42.00,183.00){\pc{ink}{\rule{450.00bp}{0.55bp}}}
+\put(267.00,183.00){\pc{gray}{\rule{0.55bp}{82.00bp}}}
+\put(154.50,269.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN}}}
+\put(379.50,269.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Development}}}
+\put(53.07,244.37){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(59.07,188.50){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(58.07,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont He}}}
+\put(85.21,253.15){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(91.21,214.47){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(90.21,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ne}}}
+\put(117.36,255.58){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(123.36,215.62){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(122.36,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Mg}}}
+\put(149.50,241.76){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(155.50,211.63){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(154.50,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Zn}}}
+\put(181.64,246.93){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(187.64,194.31){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(186.64,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Kr}}}
+\put(213.79,241.11){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(219.79,202.29){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(218.79,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Cd}}}
+\put(245.93,250.87){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(251.93,219.18){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(250.93,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Hg}}}
+\put(278.07,249.19){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(284.07,239.85){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(283.07,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Be}}}
+\put(316.21,232.00){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(315.21,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ar}}}
+\put(347.36,191.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont n/a}}}
+\put(347.36,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ca}}}
+\put(379.50,191.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont n/a}}}
+\put(379.50,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Sr}}}
+\put(411.64,191.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont n/a}}}
+\put(411.64,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Pd}}}
+\put(438.79,243.77){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(444.79,241.24){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(443.79,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Xe}}}
+\put(475.93,191.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont n/a}}}
+\put(475.93,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ba}}}
+\put(42.00,147.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont  (b) Absolute exchange-energy error (mHa)}}}
+\put(42.00,48.00){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,48.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.1}}}
+\put(42.00,71.58){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,71.58){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,95.17){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,95.17){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 10}}}
+\put(42.00,118.75){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,118.75){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 100}}}
+\put(42.00,48.00){\pc{ink}{\rule{450.00bp}{0.55bp}}}
+\put(267.00,48.00){\pc{gray}{\rule{0.55bp}{82.00bp}}}
+\put(154.50,134.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN}}}
+\put(379.50,134.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Development}}}
+\put(53.07,106.56){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(59.07,74.11){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(58.07,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont He}}}
+\put(85.21,119.26){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(91.21,98.22){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(90.21,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ne}}}
+\put(117.36,118.35){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(123.36,89.55){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(122.36,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Mg}}}
+\put(149.50,119.03){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(155.50,119.91){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(154.50,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Zn}}}
+\put(181.64,108.27){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(187.64,61.52){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(186.64,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Kr}}}
+\put(213.79,115.41){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(219.79,116.84){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(218.79,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Cd}}}
+\put(245.93,97.52){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(251.93,104.46){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(250.93,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Hg}}}
+\put(278.07,107.37){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(284.07,97.62){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(283.07,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Be}}}
+\put(316.21,57.53){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(315.21,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ar}}}
+\put(347.36,56.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont n/a}}}
+\put(347.36,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ca}}}
+\put(379.50,56.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont n/a}}}
+\put(379.50,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Sr}}}
+\put(411.64,56.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont n/a}}}
+\put(411.64,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Pd}}}
+\put(438.79,103.26){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(444.79,93.67){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(443.79,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Xe}}}
+\put(475.93,56.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont n/a}}}
+\put(475.93,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ba}}}
+\put(267.00,13.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont Independent-HF references; each method at its own self-consistent state}}}
 \end{picture}\endgroup
-\caption{Accuracy and runtime tradeoffs for six selected model settings
-on four TRAIN atoms. Panels (a) and (b) divide the PBEx absolute error by the
-model error, so values above unity indicate improvement. Panel (c) divides
-model runtime by PBEx runtime, so values below unity indicate a shorter run.
-All horizontal scales are logarithmic. The unity line is the PBEx baseline.
-The selected Ne/Kr settings target total energy; the Zn/Cd settings use the
-negative amplitudes listed in Table~\ref{tab:3d}. Unmatched historical timings
-are omitted from panel (c). These are separate calibration settings, not six
-independent validation cases or a benchmark of one frozen functional.}
+\caption{Three-dimensional errors of the frozen HSMP20 model with configuration-predicted amplitudes. All model calculations use cold starts. Open gray squares show eligible PBEx controls and filled blue squares show accepted model endpoints with matching independent-HF references. Missing scores are labeled n/a and are not zero errors. Ar has a model/HF score without an accepted PBEx control; Ca, Sr, Pd, and Ba lack eligible model scores in this batch. Table~\ref{tab:3d} gives the distinct outcomes. Both panels use logarithmic scales.}
 \label{fig:3d}
 \end{figure*}
 
-\section{Limitations and outlook}\label{sec:limitations}
 
-The present evidence is limited to closed-shell pseudopotential atoms and does
-not establish transfer to open shells, molecules, or solids. Fixed neighborhood
-radii do not impose uniform coordinate scaling, and localization of the
-coefficient inputs does not repair that constraint. Self-interaction cancellation
-and the asymptotic exchange potential are also not enforced. The development
-set is small and has informed model development, so broader claims require
-an independently reserved test set. The bounded enhancement correction limits
-the energy mapping but does not guarantee bounded derivatives or SCF stability.
-Adaptive locality, spin-dependent extensions, additional exchange baselines,
-and broader independent validation remain natural next tests once the present
-controlled comparisons are complete.
+\subsection{Numerical behavior and computational cost}\label{sec:numerical}
+
+The smooth embedding weight addresses a specific tail-response problem.
+For the same parent coefficients, Ne pseudopotential, potential mixing
+$0.15$, and residual tolerance $10^{-9}$, the original global weight times
+out after 230 iterations at residual $0.08609$. The smooth-weight calculation
+converges in 232 iterations to $2.086\times10^{-10}$, taking 45.16 minutes
+in that historical implementation. Two preceding saved-state probes record
+exchange changes below $2.462\times10^{-7}$ mHa and approximately
+$10^5$-fold reductions in vacuum-potential RMS. These observations support
+the targeted low-density modification, with the complete derivative retained.
+They do not establish a general convergence or speed guarantee.
+
+Matched repeated Ne timings isolate subsequent runtime optimization
+(Fig.~\ref{fig:runtime}). In two reversed-order rounds, the median HSMP20
+full-process time decreases from $21.470$ to $18.726$ minutes, a $12.78\%$
+reduction. HSMP6 decreases from $9.254$ to $8.030$ minutes, a $13.23\%$
+reduction; the PBEx median is $8.125$ minutes. All ten runs pass the recorded
+acceptance tests, with endpoint parity under optimization. These runs use
+$\alpha=1$ and establish a measured implementation improvement on one
+training atom. They do not establish a general speed advantage of the
+predicted-alpha model.
+
+The Pd box diagnostic holds the frozen amplitude
+$\alpha=-0.4013567134$ and grid spacing $0.375$ bohr fixed while enlarging
+the box from 48 to 54 bohr. On the $145^3$ larger grid, PBEx and HSMP20
+pass the boundary gate with maxima $3.758\times10^{-14}$ and
+$8.811\times10^{-14}$ electrons/bohr$^3$. Their full-process times are
+$21.9714$ and $67.7923$ minutes, a matched ratio of $3.0855$.
+The total energies are unchanged at the printed $10^{-8}$ Ha precision;
+exchange changes are below $5\times10^{-7}$ mHa. This test establishes
+limited fixed-spacing box sensitivity and numerical acceptance, while a
+matched HF reference and broader mesh/domain studies remain outstanding.
+
+Historical PBEx times in the fourteen-case predicted-alpha study are not
+matched measurements. They suggest overhead, with training ratios ranging
+from $1.23$ to $3.28$, but do not support a controlled speed ranking.
+Table~\ref{tab:iterations} retains those times with their scope. The matched
+measurements in Fig.~\ref{fig:runtime} are the basis for the specific runtime
+comparisons above.
+
+\begin{figure*}[t]
+\centering
+\begingroup\setlength{\unitlength}{1bp}\normalfont
+\begin{picture}(500,224)
+\put(135.00,207.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont (a) Ne: repeated runtime comparison}}}
+\put(390.00,207.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont (b) Pd: larger-box comparison}}}
+\put(110.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(110.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 0}}}
+\put(171.20,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(171.20,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 10}}}
+\put(232.40,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(232.40,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 20}}}
+\put(110.00,45.00){\pc{ink}{\rule{153.00bp}{0.50bp}}}
+\put(186.50,17.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Full SCF-process time (min)}}}
+\put(366.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(366.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 0}}}
+\put(397.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(397.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 20}}}
+\put(428.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(428.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 40}}}
+\put(459.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(459.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 60}}}
+\put(490.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(490.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 80}}}
+\put(366.00,45.00){\pc{ink}{\rule{124.00bp}{0.50bp}}}
+\put(428.00,17.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Full SCF-process time (min)}}}
+\put(103.00,175.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont PBEx}}}
+\put(157.76,170.65){\pc{gray}{\rule{3.70bp}{3.70bp}}}
+\put(157.99,175.65){\pc{gray}{\rule{3.70bp}{3.70bp}}}
+\put(103.00,148.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20 original}}}
+\put(240.85,143.65){\pc{blue}{\rule{3.70bp}{3.70bp}}}
+\put(238.24,148.65){\pc{blue}{\rule{3.70bp}{3.70bp}}}
+\put(103.00,121.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20 optimized}}}
+\put(222.19,116.65){\pc{blue}{\rule{3.70bp}{3.70bp}}}
+\put(223.32,121.65){\pc{blue}{\rule{3.70bp}{3.70bp}}}
+\put(103.00,94.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP6 original}}}
+\put(164.97,89.65){\pc{teal}{\rule{3.70bp}{3.70bp}}}
+\put(164.59,94.65){\pc{teal}{\rule{3.70bp}{3.70bp}}}
+\put(103.00,67.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP6 optimized}}}
+\put(157.14,62.65){\pc{teal}{\rule{3.70bp}{3.70bp}}}
+\put(157.44,67.65){\pc{teal}{\rule{3.70bp}{3.70bp}}}
+\put(359.00,161.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont PBEx}}}
+\put(366.00,155.00){\pc{gray}{\rule{34.06bp}{12.00bp}}}
+\put(359.00,112.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20}}}
+\put(366.00,106.00){\pc{blue}{\rule{105.08bp}{12.00bp}}}
+\put(427.00,67.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{8}{9}\selectfont 3.09 times PBEx}}}
+\put(250.00,2.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont Ne: two measurements per setting. Pd: one matched measurement per method.}}}
+\end{picture}\endgroup
+\caption{Matched runtime evidence under two separate protocols. (a) Two reversed-order Ne rounds with $\alpha=1$; each point is one full-process measurement. Optimized implementations preserve accepted endpoints and reduce the median time by $12.78\%$ for HSMP20 and $13.23\%$ for HSMP6. (b) One matched 54-bohr-box Pd comparison at fixed predicted $\alpha=-0.4013567134$; model runtime is $3.0855$ times PBEx. Historical controls from the predicted-alpha fourteen-atom study are excluded from this figure. The two panels use different time ranges.}
+\label{fig:runtime}
+\end{figure*}
+
+
+\section{Error analysis, scope, and remaining tests}\label{sec:discussion}
+
+\subsection{Separating exchange approximation and orbital relaxation}
+
+Total-energy and exchange-error rankings need not coincide because the
+orbitals relax under each functional. Evaluating the HF total-energy
+expression on model orbitals gives the exact algebraic decomposition
+\begin{align}
+ \Delta E^{\mathrm{HF}}&=\delta_{\mathrm{func}}+\delta_{\mathrm{orb}},\\
+ \delta_{\mathrm{func}}&=E_x^m[n_m]-E_x^{\mathrm F}[\Phi_m],\\
+ \delta_{\mathrm{orb}}&=E_{\mathrm{HF}}[\Phi_m]
+                            -E_{\mathrm{HF}}[\Phi_{\mathrm{HF}}].
+ \label{eq:decomposition}
+\end{align}
+The non-exchange terms coincide when evaluated on the same orbitals and
+under the same physical and numerical conventions. In contrast,
+\begin{equation}
+ \Delta X^{\mathrm{HF}}=\delta_{\mathrm{func}}
+       +E_x^{\mathrm F}[\Phi_m]-E_x^{\mathrm F}[\Phi_{\mathrm{HF}}].
+\end{equation}
+The second terms differ, and signed contributions can cancel. With identical
+variational constraints and a true HF minimum, $\delta_{\mathrm{orb}}\geq0$;
+occupation conventions, metastability, and numerical errors must be checked
+before applying this sign as a diagnostic. The total-versus-exchange tradeoffs
+observed for Zn, Cd, and Hg motivate this decomposition. Matched same-orbital
+Fock evaluations are required to measure its terms; we do not assign them
+values from independent-HF exchange differences alone.
+
+\subsection{Locality and configuration dependence}
+
+The global embedding gives a transparent route to interaction between
+otherwise separated density fragments. For fragments $A$ and $B$ whose
+descriptor neighborhoods do not overlap, and above the mass floor,
+\begin{align}
+ \bz[n_A+n_B]&=\frac{H_A\bz[n_A]+H_B\bz[n_B]}{H_A+H_B},\\
+ H_A&=\int h(n_A)\,\dd^3r.
+\end{align}
+Distinct fragments therefore share coefficients that generally differ from
+their isolated values. Identical-fragment replication can preserve the
+embedding while chemically different fragments expose this coupling.
+Smooth low-density weighting reduces a tail response but does not localize
+the global average. Finite-window conditioning is a possible extension;
+its retrained accuracy and fragment-additivity performance have not been
+established by the present calculations. Configuration metadata introduces
+a separate limitation: the atomic predictor does not define a unique
+extension to a general multi-atom system.
+
+\subsection{Evidence needed for broader claims}
+
+The current results establish explicit fitted representations, derivative
+consistency, and self-consistent behavior for the specified atomic protocols.
+They leave three principal attribution questions open. First, comparing
+$\alpha=1$, a single training-calibrated scalar, and the frozen configuration
+predictor would isolate the value of configuration-dependent calibration.
+Second, independently trained fixed-coefficient and density-conditioned
+models would measure the contribution of term conditioning. Third, matched
+energy-only and energy-plus-response fits would isolate the response target.
+These comparisons require consistent derivatives in every arm. Switching
+off an embedding after training measures sensitivity of that checkpoint,
+which is a different question from comparing separately trained models.
+
+Further transfer assessment requires the missing 3D reference/control pairs
+and configurations untouched by model selection. The present evidence does
+not cover open or half-filled shells, molecular bonding, or solids. Fixed
+descriptor radii do not enforce coordinate scaling, and self-interaction
+cancellation and the asymptotic exchange potential are not imposed. Broader
+exchange-only baselines and spin-resolved references remain additional
+requirements for extending the scope. Finally, very small calibrated training
+total-energy differences can lie below unresolved reference, mesh, or box
+uncertainty. Their interpretation requires numerical refinement with the
+amplitude held fixed, together with component and density/orbital diagnostics.
 
 \section{Conclusions}\label{sec:conclusions}
 
-The proposed construction combines a compact rational exchange correction,
-nonlocal descriptors, and a potential obtained from the same energy functional.
-It provides a common setting in which descriptor family, coefficient conditioning,
-functional form, and energy/OEP supervision can be varied and evaluated through
-self-consistent calculations. The archived saved-density comparison demonstrates
-that near-interpolation of training exchange energies can coexist with poor
-development transfer. The frozen global HSMP20 model improves radial
-independent-HF total-energy error on all seven development atoms, with
-MAE decreasing from $42.863$ to $12.756$ mHa. The 3D training-atom studies
-show that amplitude calibration can lower total-energy error without jointly
-improving exchange error or runtime. These studies do not establish transfer
-of an atom-independent calibration rule. Global conditioning also admits a direct fragment-coupling
-mechanism, motivating the finite-window formulation. The pending HSMP--SIMPLE
-comparison and final SCF benchmark will determine the accuracy, locality, and
-cost claims of the completed paper.
+We construct an explicit 4,320-term wavelet exchange equation and a
+density-conditioned Pad\'e model with a complete nonlocal functional
+derivative. The wavelet expression achieves integrated training exchange
+MAE $7.93\times10^{-5}$ mHa; regularization and development comparisons
+identify the direct HSMP20 Pad\'e model as the retained atomic model in the
+tested protocols. Its frozen radial parent reduces development independent-HF
+total-energy MAE from $42.86$ to $12.76$ mHa, improving all seven
+development atoms.
 
-\section*{Supporting information and reproducibility}
+The deployed 3D model separates density-dependent term coefficients from
+a configuration-predicted amplitude that remains fixed during SCF. The
+frozen predictor gives training total-energy MAE $0.238$ mHa and improves
+both currently complete development comparisons. Exchange regressions,
+incomplete reference coverage, and measured runtime overhead show why
+total-energy accuracy must be assessed alongside component errors and
+numerical acceptance. The resulting framework supplies explicit equations,
+exported parameters, and traceable radial-to-3D evidence for further tests of
+conditioning, supervision, and atomic transfer.
 
-The supporting information will contain full per-atom results, reference and
-derivative audits, descriptor settings, model parameter hashes, and the
-experiment-to-claim record. Table~\ref{tab:saved} is reproduced from the archived
-\textnormal{w16.15v} saved-score evaluation, job \textnormal{6936674}; its wavelet model
-is the \textnormal{energy\_oep} fit at ridge $10^{-8}$ from job \textnormal{6936171}.
-The HSMP20 comparison is the retained \textnormal{w13.4v} model. The score report's
-SHA-256 begins \textnormal{c480e2f5138080ac}. The full report and hashes will accompany
-the reproducibility archive. Wavelet development history and unsuccessful
-branches are supplementary context, separate from the final functional.
-Tables~\ref{tab:radial} and \ref{tab:3d} and Figs.~\ref{fig:radial} and
-\ref{fig:3d} are reproduced from archived SCF endpoints without rerunning
-the models. The radial independent-HF report is from job 5994335
-(SHA-256 prefix \textnormal{c0e9506def847188}); its retained model hash begins
-\textnormal{c9ada2c2777652da}. The 3D report/audit pairs are from jobs 7467760
-(Ne), 7483552 (Kr), 7484708 (Zn/HSMP6), 7464204 (Zn/HSMP20), and 7386909
-(Cd/HSMP20). Machine-readable tables, plotting code, and full source hashes
-accompany the manuscript evidence. Historical unmatched timings and the
-training-only scope are identified in these records.
+\section*{Data and code availability}
 
-\section*{Statements and declarations}
+The manuscript evidence includes machine-readable tables, figure-generation
+code, the exported wavelet coefficients, the HSMP20 parent parameter file,
+and the frozen configuration predictor. Source reports and audits are
+identified by complete SHA-256 checksums in the accompanying provenance
+manifest. The manuscript figures reproduce archived results; no new fit or
+SCF calculation was performed to prepare them. A public archival identifier
+has not yet been assigned.
 
-\noindent\textbf{Data and code availability.} Model files, reference manifests,
-and evaluation records are retained in the project archive. A public repository
-or archival identifier has not yet been assigned.\par
-\noindent\textbf{Funding, author contributions, and competing interests.}
-[Statements to be supplied and confirmed by the authors.]\par
-\noindent\textbf{Writing assistance.} This initial manuscript text was prepared
-with assistance from OpenAI Codex using project records and cited literature.
-Scientific interpretation, authorship, and the final text require author review.
+\appendix
+\section{Reproducibility and supplementary numerical detail}\label{sec:archive}
+
+The numerical evidence is frozen to the records available on 8 December
+2026. Table~\ref{tab:ledger} maps descriptive model names to their archived
+identities. An experiment identifier can denote a runtime optimization or
+evaluation without identifying a newly trained model. The complete
+checksum/path manifest and the exported parameter files accompany the
+figure inputs.
+
+\begin{table*}[t]
+\caption{Model and protocol identities retained for reproducibility. Versions distinguish mathematical changes, fitting, runtime optimization, and evaluation. The final two rows are evaluations of frozen artifacts, not parent refits.}
+\label{tab:ledger}
+\centering\small
+\begin{tabular}{lp{.28\textwidth}p{.46\textwidth}}
+\toprule
+Archive identity & Descriptive role & Scientific distinction\\
+\midrule
+\textnormal{w16.15v} & Explicit fixed wavelet & 4,320 fitted amplitudes; fixed transform and dictionary; saved-state evaluation.\\
+\textnormal{w13.4v} & HSMP20 radial parent & Relative energy/OEP continuation; original global density weighting.\\
+\textnormal{w13.5v} & 3D functional adaptation & Smooth embedding weight; retained learned parameter artifact.\\
+\textnormal{w16.19v} & Optimized runtime & FFT/workspace reuse with recorded energy/potential parity.\\
+\textnormal{w16.38v/g04} & Frozen configuration predictor & Seven kernel weights; training-calibrated alpha labels.\\
+\textnormal{w16.39v} & Predicted-alpha evaluation & Cold-start requested fourteen-configuration 3D batch.\\
+\textnormal{w16.40v} & Pd domain diagnostic & 54-bohr box at fixed spacing, parent, and amplitude.\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Convergence and timing ledger for the original predicted-alpha 3D batch. Model times are full SCF-process minutes; PBEx times are historical controls from separate runs and do not establish matched speed ratios. Original attempt statuses follow Table~\ref{tab:3d}. Accepted numerical endpoints and available accuracy pairs remain distinct.}
+\label{tab:iterations}
+\centering\small
+\begin{tabular}{llrrrr}
+\toprule
+Set & Atom & Model iterations & Model min & Historical PBEx min & Status\\
+\midrule
+Train & He & 54 & 11.241 & 8.841 & A\\
+Train & Ne & 100 & 20.554 & 8.076 & A\\
+Train & Mg & 58 & 31.706 & 12.480 & A\\
+Train & Zn & 69 & 74.047 & 23.403 & A\\
+Train & Kr & 122 & 31.475 & 9.599 & A\\
+Train & Cd & 73 & 50.127 & 40.828 & A\\
+Train & Hg & 51 & 44.621 & 27.177 & A\\
+\midrule
+Dev & Be & 47 & 19.585 & 7.346 & A\\
+Dev & Ar & 140 & 13.183 & -- & P\\
+Dev & Ca & -- & -- & -- & L\\
+Dev & Sr & 71 & 45.097 & -- & H\\
+Dev & Pd & 83 & 32.374 & -- & B\\
+Dev & Xe & 101 & 19.610 & 4.387 & A\\
+Dev & Ba & 68 & 46.630 & -- & H\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+The retained radial parent uses model checksum
+\textnormal{c9ada2c2777652da}\ldots; the explicit wavelet artifact uses
+\textnormal{185f9bed7c20cebd}\ldots; and the frozen kernel predictor uses
+\textnormal{912ed05e3936756d}\ldots. The primary 3D summary begins
+\textnormal{fa227202611a27d4}\ldots, and the larger-box Pd summary begins
+\textnormal{a0e2033fc7f2e1f5}\ldots. These prefixes aid identification; the full
+checksums in the manifest are authoritative. The wavelet saved-state scorer
+is job 6936674, with regularization follow-up 6937444. The radial model
+SCFs and independent-HF references are jobs 5980190 and 5994335.
+The configuration-selection, predicted-alpha evaluation, and Pd box jobs
+are 7524895, 7526051, and 7645703, respectively.
+
+For reproducibility of the predictor, the standardized inputs use means
+$(2.9597975556,2.3059731682)$ and scales
+$(1.1484404019,0.7682219891)$ in $[\log Z,\log N_v]$ order. The kernel
+centers follow the seven training configurations in Table~\ref{tab:atoms}.
+The corresponding learned coefficients, shown here to ten significant
+digits, are
+\begin{align}
+ \vec\beta=(&-0.01023157277,-0.8842329474,1.094073000,\nonumber\\
+                  &-0.1058595254,0.1239377514,-3.379826770,\nonumber\\
+                  &1.998562133)^{\mathrm T}.
+\end{align}
+Full-precision means, scales, centers, coefficients, bounds, and
+pseudopotential hashes are retained in the exported predictor. Printed
+rounding is not used to regenerate the tabulated SCFs.
+
+The original development Pd endpoint and its rejected PBEx control remain
+in the attempt ledger. In the separate 54-bohr-box diagnostic, the PBEx
+and model total energies are $-124.92386533$ and $-124.93387190$ Ha;
+exchange energies are $-11.579809864756$ and $-11.562801726176$ Ha.
+SCF iteration counts are 35 and 84, with residuals
+$4.756\times10^{-10}$ and $4.971\times10^{-10}$. Both use eighteen
+explicit electrons, thirteen states, and matching initial-orbital hashes.
+Neither energy is converted to an HF error because an accepted matching
+54-bohr HF reference is unavailable.
 
 \begin{thebibliography}{10}
 \bibitem{hk} P. Hohenberg and W. Kohn, Inhomogeneous electron gas,
@@ -916,14 +1549,6 @@ J. Chem. Theory Comput. \textbf{18}, 2180--2192 (2022).
 \bibitem{cider24} K. Bystrom and B. Kozinsky, Nonlocal machine-learned exchange
 functional for molecules and solids, Phys. Rev. B \textbf{110}, 075130 (2024).
 \href{https://doi.org/10.1103/PhysRevB.110.075130}{doi:10.1103/PhysRevB.110.075130}.
-\bibitem{neuralxc} S. Dick and M. Fernandez-Serra, Machine learning accurate
-exchange and correlation functionals of the electronic density,
-Nat. Commun. \textbf{11}, 3509 (2020).
-\href{https://doi.org/10.1038/s41467-020-17265-7}{doi:10.1038/s41467-020-17265-7}.
-\bibitem{diffdft} S. Dick and M. Fernandez-Serra, Highly accurate and constrained
-density functional obtained with differentiable programming,
-Phys. Rev. B \textbf{104}, L161109 (2021).
-\href{https://doi.org/10.1103/PhysRevB.104.L161109}{doi:10.1103/PhysRevB.104.L161109}.
 \bibitem{ksreg} L. Li, S. Hoyer, R. Pederson, R. Sun, E. D. Cubuk, P. Riley,
 and K. Burke, Kohn--Sham equations as regularizer: Building prior knowledge into
 machine-learned physics, Phys. Rev. Lett. \textbf{126}, 036401 (2021).
@@ -935,6 +1560,13 @@ approximation made simple, Phys. Rev. Lett. \textbf{77}, 3865--3868 (1996).
 J. E. Pask, and P. Suryanarayana, SPARC: Simulation package for ab-initio
 real-space calculations, SoftwareX \textbf{15}, 100709 (2021).
 \href{https://doi.org/10.1016/j.softx.2021.100709}{doi:10.1016/j.softx.2021.100709}.
+\bibitem{wavelets} I. Daubechies, \emph{Ten Lectures on Wavelets}
+(Society for Industrial and Applied Mathematics, Philadelphia, 1992).
+\href{https://doi.org/10.1137/1.9781611970104}{doi:10.1137/1.9781611970104}.
+\bibitem{oep} S. K\"ummel and L. Kronik, Orbital-dependent density functionals:
+Theory and applications, Rev. Mod. Phys. \textbf{80}, 3 (2008).
+\href{https://doi.org/10.1103/RevModPhys.80.3}{doi:10.1103/RevModPhys.80.3}.
 \end{thebibliography}
+
 \end{document}
 
