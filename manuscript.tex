@@ -323,6 +323,33 @@ $\rho_0=10^{-12}$ electrons/bohr$^3$, to reduce low-density embedding responses.
 This is a documented change to the functional while retaining the learned
 parameter artifact; its numerical evidence is reported in Sec.~\ref{sec:numerical}.
 
+At SCF evaluation $k$, the average can be written explicitly as
+\begin{equation}
+ \begin{aligned}
+ M^{(k)}&=\sum_iw_i h(n_i^{(k)}),\\
+ \pi_i^{(k)}&=\frac{w_i h(n_i^{(k)})}{M^{(k)}},\\
+ z_1^{(k)}&=\sum_i\pi_i^{(k)}t_i^{(k)},\\
+ z_2^{(k)}&=\sum_i\pi_i^{(k)}(t_i^{(k)})^2,
+ \end{aligned}
+ \label{eq:scfaverages}
+\end{equation}
+for $M^{(k)}>10^{-30}$. These are density-weighted averages of the
+inhomogeneity variable $t$ and its square over the current computational
+domain. The cell-volume mean density $N_v/V$, with $V$ the cell volume,
+is not the network input. The current SCF density supplies $n_i^{(k)}$ and its gradient;
+the spatial sums are recomputed at each functional evaluation, without
+averaging over earlier iterations. Every point and every term network shares
+the resulting pair for that evaluation.
+
+The first moment measures typical inhomogeneity in electron-containing
+regions; the second also encodes its spread, since the weighted variance is
+$z_2-z_1^2$. The bounded variable $t$ keeps both inputs dimensionless and
+between zero and one. Density weighting emphasizes occupied regions, while
+quadrature weights preserve the spatial-integral interpretation under grid
+refinement. The smooth 3D weight further suppresses vacuum contributions. These
+properties motivate a small whole-atom context vector; they do not establish
+that two moments are an optimal feature set.
+
 The first embedding level comprises one separately parameterized neural map
 for each numerator term. Every map receives the same two density statistics
 $\bz[n]=(z_1[n],z_2[n])$ and contains four hidden units:
@@ -346,6 +373,12 @@ terms, including the constant, are conditioned. Denominator coefficients are
 unconditioned in the selected parent. The separate configuration embedding
 introduced in Sec.~\ref{sec:alpha} controls $\alpha$ at the level of the full
 correction.
+
+Within $\ell_j$, the inputs $z_1$ and $z_2$ multiply the learned weights
+$A^{\mathrm{emb}}_{ja}$ and $B_{jha}$. The resulting effective coefficient
+then multiplies its local monomial, $1$, $u_k$, or $u_ku_l$. Thus the shared
+global averages and the spatially varying polynomial factors have distinct
+roles in the term contribution.
 
 \subsection{Rational energy and stability construction}\label{sec:stability}
 
@@ -507,9 +540,26 @@ for minimizing $|E_{\mathrm{tot},A}(\alpha)-E_{\mathrm{tot},A}^{\mathrm{HF}}|$.
 They are recorded calibration outcomes, not certified global optima. The
 regression stage changes neither parent coefficients nor their networks.
 
-Let $\bx_c$ be standardized $[\log Z,\log N_v]$, where $N_v$ counts the
+The configuration inputs are the atomic number $Z$ and the number $N_v$ of
 explicit electrons retained by the actual pseudopotential, including semicore
-electrons. With seven training centers, the selected predictor is
+electrons. They supply nuclear-charge and electron-partition information
+available before SCF. A two-input representation limits feature complexity
+for the seven calibration configurations. Natural logarithms compress the
+range across light and heavy atoms; training-only standardization gives both
+coordinates unit training variance in the kernel distance. These are design
+motivations; no feature ablation establishes this pair as optimal.
+
+For the frozen predictor, the actual standardized coordinates are
+\begin{align}
+ x_{c,1}&=\frac{\ln Z-2.9597975556}{1.1484404019},\\
+ x_{c,2}&=\frac{\ln N_v-2.3059731682}{0.7682219891}.
+ \label{eq:configurationinputs}
+\end{align}
+The means and population standard deviations use the seven training atoms.
+Table~\ref{tab:atoms} lists every $(Z,N_v)$ pair; for Ne, $(10,8)$ gives
+$\bx_c\simeq(-0.572265,-0.294878)$. Printed constants are rounded; runtime
+uses the exported full precision. With seven training centers, the selected
+predictor is
 \begin{align}
  k_j(c)&=\exp[-\|\bx_c-\bx_j\|^2/(2\ell^2)],\quad \ell=0.5,\\
  s(c)&=\sum_{j=1}^7\beta_j k_j(c),\\
@@ -1538,10 +1588,9 @@ SCFs and independent-HF references are jobs 5980190 and 5994335.
 The configuration-selection, predicted-alpha evaluation, and Pd box jobs
 are 7524895, 7526051, and 7645703, respectively.
 
-For reproducibility of the predictor, the standardized inputs use means
-$(2.9597975556,2.3059731682)$ and scales
-$(1.1484404019,0.7682219891)$ in $[\log Z,\log N_v]$ order. The kernel
-centers follow the seven training configurations in Table~\ref{tab:atoms}.
+The predictor uses the standardized inputs in Eq.~\eqref{eq:configurationinputs}.
+Its kernel centers follow the seven training configurations in
+Table~\ref{tab:atoms}.
 The corresponding learned coefficients, shown here to ten significant
 digits, are
 \begin{align}
