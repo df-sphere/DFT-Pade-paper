@@ -341,6 +341,12 @@ the spatial sums are recomputed at each functional evaluation, without
 averaging over earlier iterations. Every point and every term network shares
 the resulting pair for that evaluation.
 
+For $N_g$ grid points, collect $(t_i,t_i^2)$ as the rows of an
+$N_g\times2$ matrix $T$ and the normalized weights as an $N_g\times1$
+column $\vec\pi$. Then $\bz=T^{\mathrm T}\vec\pi$ is $2\times1$.
+These spatial averages and weights are computed from the density; they have
+no fitted parameters.
+
 The first moment measures typical inhomogeneity in electron-containing
 regions; the second also encodes its spread, since the weighted variance is
 $z_2-z_1^2$. The bounded variable $t$ keeps both inputs dimensionless and
@@ -352,7 +358,7 @@ that two moments are an optimal feature set.
 
 The first embedding level comprises one separately parameterized neural map
 for each numerator term. Every map receives the same two density statistics
-$\bz[n]=(z_1[n],z_2[n])$ and contains four hidden units:
+$\bz[n]=(z_1[n],z_2[n])^{\mathrm T}$ and contains four hidden units:
 \begin{align}
  g_{jh}(\bz)&=\tanh\!\left(\sum_{a=1}^2B_{jha}z_a+b_{jh}\right),\\
  \ell_j(\bz)&=\sum_{a=1}^2A^{\mathrm{emb}}_{ja}z_a
@@ -360,19 +366,40 @@ $\bz[n]=(z_1[n],z_2[n])$ and contains four hidden units:
  p_j^{\mathrm{eff}}(\bz)&=p_j+0.25\tanh\ell_j(\bz).
  \label{eq:coefficients}
 \end{align}
-The index $j$ identifies both a polynomial term and its own network. Thus
-HSMP20 has 231 term embeddings and HSMP6 has 28. Their inputs are shared,
-but their hidden and output weights are distinct. For the polynomial basis
-$\phi_j(\bu)$, term $j$ is
-$[p_j+0.25\tanh\ell_j(\bz)]\phi_j(\bu)$: the bounded additive coefficient
-shift multiplies its corresponding monomial. All term embeddings are trained
-jointly with the Pad\'e coefficients through the integrated energy and response
-loss. Their learned parameters remain fixed during SCF, while their outputs
-and hence the effective coefficients change through $\bz[n]$. All numerator
-terms, including the constant, are conditioned. Denominator coefficients are
-unconditioned in the selected parent. The separate configuration embedding
-introduced in Sec.~\ref{sec:alpha} controls $\alpha$ at the level of the full
-correction.
+Equivalently, each term has the matrix map
+\begin{equation}
+ \ell_j(\bz)=A_j^{\mathrm{emb}}\bz+
+ V_j\tanh(B_j\bz+\mathbf b_j)+c_j.
+ \label{eq:termmatrices}
+\end{equation}
+Table~\ref{tab:dimensions} gives every learned tensor shape. Each term has
+$2+8+4+4+1=19$ network parameters, including its direct linear path.
+All 231 HSMP20 or 28 HSMP6 numerator terms, including the constant, have
+separate weights. They train jointly with the Pad\'e coefficients through the
+energy and response loss. During SCF, learned weights stay fixed and outputs
+change through $\bz[n]$. Denominator coefficients are unconditioned.
+
+\begin{table*}[t]
+\caption{Learned tensor shapes. Stacks place the term index first and omit trailing singleton axes. Spatial averaging has no fitted parameters.}
+\label{tab:dimensions}
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Tensor & Individual shape & HSMP20 stack & HSMP6 stack\\
+\midrule
+$A_j^{\mathrm{emb}}$ & $1\times2$ & $231\times2$ & $28\times2$\\
+$B_j$ & $4\times2$ & $231\times4\times2$ & $28\times4\times2$\\
+$\mathbf b_j$ & $4\times1$ & $231\times4$ & $28\times4$\\
+$V_j$ & $1\times4$ & $231\times4$ & $28\times4$\\
+$c_j$ & scalar & $231$ & $28$\\
+\midrule
+Network parameters & 19 & 4,389 & 532\\
+\midrule
+Alpha readout $\vec\beta$ & $7\times1$ & \multicolumn{2}{c}{7 learned coefficients in the deployed predictor}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 
 Within $\ell_j$, the inputs $z_1$ and $z_2$ multiply the learned weights
 $A^{\mathrm{emb}}_{ja}$ and $B_{jha}$. The resulting effective coefficient
@@ -568,6 +595,12 @@ predictor is
 \end{align}
 The seven kernel features form the configuration embedding $\mathbf k(c)$.
 Its learned readout $s(c)=\vec\beta^{\mathrm T}\mathbf k(c)$ sets $\alpha$.
+Here $\bx_c$ is $2\times1$; the frozen center matrix is $7\times2$;
+and $\mathbf k(c)$ and $\vec\beta$ are both $7\times1$. Only the seven
+entries of $\vec\beta$ are fitted readout coefficients. Centers are training
+configurations, normalization is estimated from training inputs, and kernel
+width and ridge strength are selected hyperparameters. No trainable neural
+hidden layer is used for this kernel predictor.
 The output lies in $(-1,2)$; a zero score yields $\alpha=1$. Negative values
 reverse the parent correction relative to PBEx. The embedding and readout
 are evaluated once before SCF. Their inputs $(Z,N_v)$ remain fixed, so
@@ -584,6 +617,9 @@ The transformed targets and kernel-ridge solve are
  (K+7\lambda I)\vec\beta&=\mathbf y,\qquad\lambda=0.001.
  \label{eq:kerneltraining}
 \end{align}
+In this solve, $K$ is $7\times7$ and $\mathbf y$ is $7\times1$;
+$K_{ab}=k_b(c_a)$ is computed from the standardized configurations.
+The kernel matrix entries are not independent learned parameters.
 Standardization and fitting exclude the withheld atom in each training-atom
 selection fold, where the diagonal increment is $6\lambda$. These folds
 select hyperparameters and do not constitute independent validation. The
