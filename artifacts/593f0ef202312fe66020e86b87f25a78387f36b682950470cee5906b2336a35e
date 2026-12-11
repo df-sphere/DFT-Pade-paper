@@ -1,0 +1,197 @@
+\section{Results}\label{sec:results}
+
+\subsection{Explicit wavelet fitting and representation selection}\label{sec:fitresults}
+
+The exported wavelet equation reproduces the seven integrated training
+exchange energies with MAE $7.934\times10^{-5}$ mHa at ridge strength
+$10^{-8}$ (Table~\ref{tab:fixed}; Fig.~\ref{fig:wavelet}). The representation
+is completely specified by its frozen transform, basis parameters, and 4,320
+amplitudes. Its training projected-response error remains $0.396$ mHa, and
+the separately measured gauge-aligned potential MAE is $1.821$ Ha. These
+quantities distinguish a highly accurate integrated fit from pointwise
+potential agreement.
+
+Increasing the ridge strength to $0.01$ changes the training exchange MAE to
+$2.815$ mHa and reduces development exchange MAE from $258.702$ to
+$41.282$ mHa. HSMP20 gives $3.591$ and $14.758$ mHa on the same training
+and development states. The direct Pad\'e model is therefore retained for
+atomic deployment, while the finite wavelet equation supplies the explicit
+representation result. The dictionary is expressive and underdetermined by
+the stacked data rows; this comparison establishes the behavior of these
+particular fitted models rather than an intrinsic ranking of wavelet and
+rational approximation families.
+
+@@TAB_FIXED@@
+@@FIG_WAVELET@@
+
+The wavelet-derived projection models are distinct from the coefficient-only
+expansion. They use learned wavelet projections as inputs to an embedded
+Pad\'e model. In the matched 567-parameter six-component comparison, direct
+HSMP6 has development saved-state exchange MAE $27.262$ mHa versus
+$33.838$ mHa for the wavelet-derived projection, while its training MAE is
+slightly higher ($9.610$ versus $8.957$ mHa). Wavelet20 gives $28.828$ mHa
+development MAE; centered wavelet PCA gives $29.004$ mHa. HSMP20 gives
+$14.758$ mHa with a longer training history. These results support the
+retained model choice without assigning the entire HSMP20 gain to projection
+alone. The corresponding historical radial independent-HF development
+total-energy MAEs are $32.233$, $28.208$, and $12.756$ mHa for wavelet6,
+wavelet20, and HSMP20, respectively. Earlier local-validation experiments
+favored a wavelet projection under a different target and protocol; the
+atomic result does not erase that evidence. Table~\ref{tab:projection}
+preserves the saved-state comparison and its units.
+
+@@TAB_PROJECTION@@
+
+\subsection{Radial self-consistent parent benchmark}\label{sec:radial}
+
+All fourteen frozen HSMP20 parent calculations converge from PBEx warm
+starts in 8--11 iterations. Table~\ref{tab:radial} and Fig.~\ref{fig:radial}
+compare each method at its own converged state against independent HF.
+Training total-energy MAE decreases from $42.366$ to $3.521$ mHa and
+development MAE from $42.863$ to $12.756$ mHa, corresponding to factors
+of $12.03$ and $3.36$. Five of seven training atoms and all seven
+development atoms improve beyond the $0.2$ mHa margin. The combined
+descriptive count is $12/14$; the development partition remains the relevant
+measure of transfer within this benchmark.
+
+Independent-HF exchange MAEs decrease from $74.556$ to $9.251$ mHa on
+training and from $61.320$ to $13.613$ mHa on development. Zn and Cd
+illustrate the difference between component and total accuracy: their
+exchange errors improve, while total-energy errors increase. All fourteen
+exchange errors decrease nominally, but the Hg improvement is only
+$0.065$ mHa, below the comparison margin. The often-associated $13/14$
+win count belongs to own-orbital Fock exchange, not independent-HF total
+energy.
+
+The independent-HF audit compares quadrature orders 133 and 267 and records
+a maximum total-energy change of $0.001296$ mHa. This finite refinement
+supports the reported radial reference comparison. The radial parent results
+use $h(n)=n$ and $\alpha=1$; they are separate from the smooth-embedding,
+predicted-amplitude 3D protocol.
+
+@@TAB_RADIAL@@
+@@FIG_RADIAL@@
+
+\subsection{Descriptor and training comparisons}\label{sec:comparisons}
+
+The recorded SIMPLE calculation provides a direct descriptor alternative
+(Table~\ref{tab:simple}). SIMPLE is treated as a supplied descriptor family
+from Medford and Suryanarayana (in preparation); its theory is outside the
+present account. All seven development calculations complete. Their
+own-orbital Fock exchange MAEs are $43.061$ mHa for PBEx, $12.459$ mHa
+for HSMP, and $21.033$ mHa for SIMPLE. SIMPLE improves on PBEx for six
+atoms and on HSMP for Ar, Xe, and Ba. Its larger aggregate error is dominated
+in part by Pd. These values rank the recorded fitted models under the stated
+radial protocol; they do not determine the best attainable performance of
+either descriptor family.
+
+Only four of seven SIMPLE training calculations complete, giving eleven
+accepted SCFs out of fourteen planned cases. The Zn, Kr, and Cd attempts
+fail at a startup grid-portability check before SCF. They therefore supply
+neither energy scores nor evidence of functional nonconvergence. No SIMPLE
+runtime advantage is established. A retrained descriptor-family by
+conditioning-on/off comparison is still needed to isolate the conditioning
+benefit at full HSMP or SIMPLE input.
+
+@@TAB_SIMPLE@@
+
+A separate matched continuation changes the energy-loss normalization from
+the relative form in Eq.~\eqref{eq:loss} to a common 1 Ha scale. Both arms
+retain OEP weight $0.01$ and use 1,000 updates from the same checkpoint.
+The common-scale arm achieves lower saved-state training energy MAE
+($0.188$ versus $3.591$ mHa), but larger development energy MAE
+($19.879$ versus $14.758$ mHa). Its development own-orbital SCF exchange
+MAE is also larger ($16.439$ versus $12.459$ mHa). This completed
+normalization comparison supports retaining the relative objective. It does
+not isolate energy-only versus energy-plus-response supervision, since both
+arms include the OEP term.
+
+\subsection{Configuration prediction and three-dimensional accuracy}\label{sec:3d}
+
+The configuration regression evaluates 456 accepted fits using the same
+seven training calibration labels. Kernel ridge attains training alpha MAE
+$0.004396$ and withheld-training-atom selection MAE $0.233166$, compared
+with $0.463793$ and $0.466787$ for the previous bounded linear predictor.
+Figure~\ref{fig:alpha} reports the predicted amplitudes and the candidate
+selection errors. The kernel uses width $0.5$ and penalty $0.001$. Neural
+and extreme-learning-machine predictions average their three predefined
+seeds. The selection errors choose settings; they are not independent
+generalization estimates. Withheld Cd and Hg alpha errors of $0.438$ and
+$0.581$ identify residual sensitivity in the small training set.
+
+@@FIG_ALPHA@@
+
+The exported predictor and parent are then frozen for the full requested
+seven-training/seven-development 3D evaluation. Every training model SCF
+is accepted. Total-energy MAE decreases from $45.440492$ mHa for PBEx to
+$0.237820$ mHa for predicted-alpha HSMP20, with seven total-energy wins
+(Table~\ref{tab:3d}; Fig.~\ref{fig:3d}). Exchange MAE decreases from
+$79.058805$ to $41.799760$ mHa, but only four individual exchange errors
+improve. Zn, Cd, and Hg retain exchange regressions. Previously calibrated
+training scalars give total-energy MAE $0.108454$ mHa; replacing those
+individual labels with a frozen predictor increases that value to
+$0.237820$ mHa while retaining all seven training total-energy wins.
+These are fitting configurations for the calibration stage.
+
+The original development batch accepts five model endpoints. Be, Ar, and Xe
+have eligible independent-HF references; only Be and Xe also have accepted
+PBEx controls. Their total errors decrease from $43.153$ to $11.633$ mHa
+and from $20.168$ to $14.129$ mHa, respectively, and both exchange errors
+improve. Ar has model total and exchange errors of $3.864$ and $0.308$ mHa,
+but its PBEx control is rejected. Sr and Ba converge and pass endpoint gates
+without matching accepted HF references. Ca fails at scheduler launch before
+entering SCF. Pd converges but fails the boundary-density gate in the original
+box. Thus the original batch contains thirteen actual model SCFs and twelve
+accepted endpoints, with two complete development accuracy comparisons.
+
+The later larger-box Pd test is reported separately below. Its accepted
+model and PBEx endpoints resolve the boundary rejection, but the absence of
+a matching larger-box HF reference still prevents an accuracy score.
+Table~\ref{tab:3d} preserves the original attempt outcomes rather than
+replacing rejected or incomplete entries with favorable subsets.
+
+@@TAB_3D@@
+@@FIG_3D@@
+
+\subsection{Numerical behavior and computational cost}\label{sec:numerical}
+
+The smooth embedding weight addresses a specific tail-response problem.
+For the same parent coefficients, Ne pseudopotential, potential mixing
+$0.15$, and residual tolerance $10^{-9}$, the original global weight times
+out after 230 iterations at residual $0.08609$. The smooth-weight calculation
+converges in 232 iterations to $2.086\times10^{-10}$, taking 45.16 minutes
+in that historical implementation. Two preceding saved-state probes record
+exchange changes below $2.462\times10^{-7}$ mHa and approximately
+$10^5$-fold reductions in vacuum-potential RMS. These observations support
+the targeted low-density modification, with the complete derivative retained.
+They do not establish a general convergence or speed guarantee.
+
+Matched repeated Ne timings isolate subsequent runtime optimization
+(Fig.~\ref{fig:runtime}). In two reversed-order rounds, the median HSMP20
+full-process time decreases from $21.470$ to $18.726$ minutes, a $12.78\%$
+reduction. HSMP6 decreases from $9.254$ to $8.030$ minutes, a $13.23\%$
+reduction; the PBEx median is $8.125$ minutes. All ten runs pass the recorded
+acceptance tests, with endpoint parity under optimization. These runs use
+$\alpha=1$ and establish a measured implementation improvement on one
+training atom. They do not establish a general speed advantage of the
+predicted-alpha model.
+
+The Pd box diagnostic holds the frozen amplitude
+$\alpha=-0.4013567134$ and grid spacing $0.375$ bohr fixed while enlarging
+the box from 48 to 54 bohr. On the $145^3$ larger grid, PBEx and HSMP20
+pass the boundary gate with maxima $3.758\times10^{-14}$ and
+$8.811\times10^{-14}$ electrons/bohr$^3$. Their full-process times are
+$21.9714$ and $67.7923$ minutes, a matched ratio of $3.0855$.
+The total energies are unchanged at the printed $10^{-8}$ Ha precision;
+exchange changes are below $5\times10^{-7}$ mHa. This test establishes
+limited fixed-spacing box sensitivity and numerical acceptance, while a
+matched HF reference and broader mesh/domain studies remain outstanding.
+
+Historical PBEx times in the fourteen-case predicted-alpha study are not
+matched measurements. They suggest overhead, with training ratios ranging
+from $1.23$ to $3.28$, but do not support a controlled speed ranking.
+Table~\ref{tab:iterations} retains those times with their scope. The matched
+measurements in Fig.~\ref{fig:runtime} are the basis for the specific runtime
+comparisons above.
+
+@@FIG_RUNTIME@@

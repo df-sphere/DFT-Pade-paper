@@ -1,0 +1,70 @@
+\begingroup\setlength{\unitlength}{1bp}\normalfont
+\begin{picture}(500,280)
+\put(42.00,262.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont (a) Predicted correction amplitudes}}}
+\put(42.00,155.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,155.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont -1}}}
+\put(42.00,184.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,184.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0}}}
+\put(42.00,213.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,213.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,242.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,242.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 2}}}
+\put(56.00,210.80){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(58.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont He}}}
+\put(88.00,210.99){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(90.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ne}}}
+\put(120.00,217.51){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(122.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Mg}}}
+\put(152.00,171.53){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(154.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Zn}}}
+\put(184.00,212.22){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(186.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Kr}}}
+\put(216.00,170.21){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(218.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Cd}}}
+\put(248.00,204.99){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(250.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Hg}}}
+\put(280.00,210.23){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(282.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Be}}}
+\put(312.00,214.92){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(314.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ar}}}
+\put(344.00,215.36){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(346.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ca}}}
+\put(376.00,205.77){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(378.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Sr}}}
+\put(408.00,170.36){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(410.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Pd}}}
+\put(440.00,211.20){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(442.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Xe}}}
+\put(472.00,206.43){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(474.00,143.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ba}}}
+\put(266.00,155.00){\pc{gray}{\rule{0.35bp}{87.00bp}}}
+\put(148.00,234.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN}}}
+\put(378.00,234.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Development}}}
+\put(42.00,117.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont (b) Alpha-prediction MAE (dimensionless)}}}
+\put(42.00,50.06){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,50.06){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.01}}}
+\put(42.00,73.03){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,73.03){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.1}}}
+\put(42.00,96.00){\pc{grid}{\rule{448.00bp}{0.35bp}}}
+\put(35.00,96.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,34.00){\pc{ink}{\rule{448.00bp}{0.55bp}}}
+\put(77.00,86.33){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(85.00,86.40){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(83.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Linear}}}
+\put(167.00,79.31){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(175.00,90.65){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(173.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Quadratic}}}
+\put(257.00,39.86){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(265.00,79.47){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(263.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Kernel}}}
+\put(347.00,71.74){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(355.00,85.77){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(353.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont ELM}}}
+\put(437.00,53.70){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(445.00,85.37){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(443.00,21.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Neural}}}
+\put(195.00,2.00){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(205.00,4.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN fit}}}
+\put(293.00,2.00){\pc{orange}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(303.00,4.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont Withheld-TRAIN selection}}}
+\end{picture}\endgroup

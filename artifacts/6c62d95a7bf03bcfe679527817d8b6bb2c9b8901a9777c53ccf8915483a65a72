@@ -1,0 +1,46 @@
+\begingroup\setlength{\unitlength}{1bp}\normalfont
+\begin{picture}(500,224)
+\put(135.00,207.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont (a) Ne: repeated runtime comparison}}}
+\put(390.00,207.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{9}{10}\selectfont (b) Pd: larger-box comparison}}}
+\put(110.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(110.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 0}}}
+\put(171.20,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(171.20,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 10}}}
+\put(232.40,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(232.40,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 20}}}
+\put(110.00,45.00){\pc{ink}{\rule{153.00bp}{0.50bp}}}
+\put(186.50,17.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Full SCF-process time (min)}}}
+\put(366.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(366.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 0}}}
+\put(397.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(397.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 20}}}
+\put(428.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(428.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 40}}}
+\put(459.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(459.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 60}}}
+\put(490.00,45.00){\pc{grid}{\rule{0.35bp}{145.00bp}}}
+\put(490.00,34.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont 80}}}
+\put(366.00,45.00){\pc{ink}{\rule{124.00bp}{0.50bp}}}
+\put(428.00,17.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Full SCF-process time (min)}}}
+\put(103.00,175.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont PBEx}}}
+\put(157.76,170.65){\pc{gray}{\rule{3.70bp}{3.70bp}}}
+\put(157.99,175.65){\pc{gray}{\rule{3.70bp}{3.70bp}}}
+\put(103.00,148.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20 original}}}
+\put(240.85,143.65){\pc{blue}{\rule{3.70bp}{3.70bp}}}
+\put(238.24,148.65){\pc{blue}{\rule{3.70bp}{3.70bp}}}
+\put(103.00,121.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20 optimized}}}
+\put(222.19,116.65){\pc{blue}{\rule{3.70bp}{3.70bp}}}
+\put(223.32,121.65){\pc{blue}{\rule{3.70bp}{3.70bp}}}
+\put(103.00,94.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP6 original}}}
+\put(164.97,89.65){\pc{teal}{\rule{3.70bp}{3.70bp}}}
+\put(164.59,94.65){\pc{teal}{\rule{3.70bp}{3.70bp}}}
+\put(103.00,67.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP6 optimized}}}
+\put(157.14,62.65){\pc{teal}{\rule{3.70bp}{3.70bp}}}
+\put(157.44,67.65){\pc{teal}{\rule{3.70bp}{3.70bp}}}
+\put(359.00,161.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont PBEx}}}
+\put(366.00,155.00){\pc{gray}{\rule{34.06bp}{12.00bp}}}
+\put(359.00,112.00){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20}}}
+\put(366.00,106.00){\pc{blue}{\rule{105.08bp}{12.00bp}}}
+\put(427.00,67.00){\makebox(0,0)[c]{\pc{blue}{\fontsize{8}{9}\selectfont 3.09 times PBEx}}}
+\put(250.00,2.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont Ne: two measurements per setting. Pd: one matched measurement per method.}}}
+\end{picture}\endgroup

@@ -1,0 +1,32 @@
+\begin{thebibliography}{10}
+\bibitem{hk} P. Hohenberg and W. Kohn, Inhomogeneous electron gas,
+Phys. Rev. \textbf{136}, B864 (1964).
+\href{https://doi.org/10.1103/PhysRev.136.B864}{doi:10.1103/PhysRev.136.B864}.
+\bibitem{ks} W. Kohn and L. J. Sham, Self-consistent equations including
+exchange and correlation effects, Phys. Rev. \textbf{140}, A1133 (1965).
+\href{https://doi.org/10.1103/PhysRev.140.A1133}{doi:10.1103/PhysRev.140.A1133}.
+\bibitem{cider22} K. Bystrom and B. Kozinsky, CIDER: An expressive, nonlocal
+feature set for machine learning density functionals with exact constraints,
+J. Chem. Theory Comput. \textbf{18}, 2180--2192 (2022).
+\href{https://doi.org/10.1021/acs.jctc.1c00904}{doi:10.1021/acs.jctc.1c00904}.
+\bibitem{cider24} K. Bystrom and B. Kozinsky, Nonlocal machine-learned exchange
+functional for molecules and solids, Phys. Rev. B \textbf{110}, 075130 (2024).
+\href{https://doi.org/10.1103/PhysRevB.110.075130}{doi:10.1103/PhysRevB.110.075130}.
+\bibitem{ksreg} L. Li, S. Hoyer, R. Pederson, R. Sun, E. D. Cubuk, P. Riley,
+and K. Burke, Kohn--Sham equations as regularizer: Building prior knowledge into
+machine-learned physics, Phys. Rev. Lett. \textbf{126}, 036401 (2021).
+\href{https://doi.org/10.1103/PhysRevLett.126.036401}{doi:10.1103/PhysRevLett.126.036401}.
+\bibitem{pbe} J. P. Perdew, K. Burke, and M. Ernzerhof, Generalized gradient
+approximation made simple, Phys. Rev. Lett. \textbf{77}, 3865--3868 (1996).
+\href{https://doi.org/10.1103/PhysRevLett.77.3865}{doi:10.1103/PhysRevLett.77.3865}.
+\bibitem{sparc} Q. Xu, A. Sharma, B. Comer, H. Huang, E. Chow, A. J. Medford,
+J. E. Pask, and P. Suryanarayana, SPARC: Simulation package for ab-initio
+real-space calculations, SoftwareX \textbf{15}, 100709 (2021).
+\href{https://doi.org/10.1016/j.softx.2021.100709}{doi:10.1016/j.softx.2021.100709}.
+\bibitem{wavelets} I. Daubechies, \emph{Ten Lectures on Wavelets}
+(Society for Industrial and Applied Mathematics, Philadelphia, 1992).
+\href{https://doi.org/10.1137/1.9781611970104}{doi:10.1137/1.9781611970104}.
+\bibitem{oep} S. K\"ummel and L. Kronik, Orbital-dependent density functionals:
+Theory and applications, Rev. Mod. Phys. \textbf{80}, 3 (2008).
+\href{https://doi.org/10.1103/RevModPhys.80.3}{doi:10.1103/RevModPhys.80.3}.
+\end{thebibliography}

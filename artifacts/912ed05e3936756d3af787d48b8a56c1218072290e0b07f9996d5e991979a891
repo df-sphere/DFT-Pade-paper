@@ -1,0 +1,282 @@
+{
+  "version": "w16.38v",
+  "purpose": "user_selected_kernel_candidate_no_SCF",
+  "created_utc": "2026-12-04T02:51:20.063056+00:00",
+  "selected_group": "g04",
+  "model": {
+    "config": {
+      "group_id": "g04",
+      "family": "kernel",
+      "width": 0.5,
+      "strength": 0.001,
+      "seed": null
+    },
+    "mean": [
+      2.9597975555774334,
+      2.3059731682250906
+    ],
+    "scale": [
+      1.1484404019418737,
+      0.7682219890616322
+    ],
+    "bounds": [
+      -1.0,
+      2.0
+    ],
+    "offset": 0.6931471805599453,
+    "fitting_atoms": [
+      "He",
+      "Ne",
+      "Mg",
+      "Zn",
+      "Kr",
+      "Cd",
+      "Hg"
+    ],
+    "raw_min": [
+      0.6931471805599453,
+      0.6931471805599453
+    ],
+    "raw_max": [
+      4.382026634673881,
+      2.995732273553991
+    ],
+    "centers": [
+      [
+        -1.9736769719916303,
+        -2.099427002389218
+      ],
+      [
+        -0.5722651880516575,
+        -0.29487782147704295
+      ],
+      [
+        -0.41350940369778877,
+        -0.004410281506239023
+      ],
+      [
+        0.3843471766914229,
+        0.8978643089498483
+      ],
+      [
+        0.5431029610452917,
+        -0.29487782147704295
+      ],
+      [
+        0.7936010034037333,
+        0.8978643089498483
+      ],
+      [
+        1.2384004226006249,
+        0.8978643089498483
+      ]
+    ],
+    "coefficients": [
+      -0.010231572766479393,
+      -0.8842329473777146,
+      1.0940730004310606,
+      -0.10585952544614823,
+      0.12393775144819841,
+      -3.379826769854242,
+      1.9985621333629058
+    ]
+  },
+  "parent_model_sha256": "c9ada2c2777652dab34275d62f3ffe0c77f8691412adcb97e64413390e85f859",
+  "predictions": [
+    {
+      "symbol": "He",
+      "atomic_number": 2,
+      "valence_electrons": 2,
+      "psp_sha256": "e03a6283eb822dcb173b94d20f67373de3205c2421df4db03ff35ad7507ff745",
+      "partition": "train",
+      "predicted_alpha": 0.9931509441784994,
+      "nearest_training_distance": 0.0,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Ne",
+      "atomic_number": 10,
+      "valence_electrons": 8,
+      "psp_sha256": "d87ce571093340c06076f34acb733341b060781fa7dc3d6bc36f29f389524cb5",
+      "partition": "train",
+      "predicted_alpha": 0.999529311095003,
+      "nearest_training_distance": 0.0,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Mg",
+      "atomic_number": 12,
+      "valence_electrons": 10,
+      "psp_sha256": "2dd03882fc5512fe2a77a5b9c6da033cf3dd5162873f93ffee30dbedd7fa2365",
+      "partition": "train",
+      "predicted_alpha": 1.224432754132942,
+      "nearest_training_distance": 0.0,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Zn",
+      "atomic_number": 30,
+      "valence_electrons": 20,
+      "psp_sha256": "ce384cbb5102dfbe695ae7174e31efeb4ca448751b4ac931ebd0b376189e9f61",
+      "partition": "train",
+      "predicted_alpha": -0.3610678688625697,
+      "nearest_training_distance": 0.0,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Kr",
+      "atomic_number": 36,
+      "valence_electrons": 8,
+      "psp_sha256": "5d3574910f792ad93a3f371c2e3bf4c14d7c01ea6c7a847f25cfafa411d0d8c9",
+      "partition": "train",
+      "predicted_alpha": 1.0420478221034792,
+      "nearest_training_distance": 0.0,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Cd",
+      "atomic_number": 48,
+      "valence_electrons": 20,
+      "psp_sha256": "e4b4e841dbdbff8b5de28b090bd7bfe8952bafb74b9eca1b759ee02cbf94a604",
+      "partition": "train",
+      "predicted_alpha": -0.406635865786768,
+      "nearest_training_distance": 0.0,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Hg",
+      "atomic_number": 80,
+      "valence_electrons": 20,
+      "psp_sha256": "2aec0dcb8e069877c6a43f3100d71ae6bc7a727878aa06848d035ff28fde5b2b",
+      "partition": "train",
+      "predicted_alpha": 0.7926976249781592,
+      "nearest_training_distance": 0.0,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Be",
+      "atomic_number": 4,
+      "valence_electrons": 4,
+      "psp_sha256": "a4e89054d5d5c538576a11a97868e76dbe0ed29c7aff2ee5f83288f3ef4ca3c2",
+      "partition": "development",
+      "predicted_alpha": 0.9736016056566221,
+      "nearest_training_distance": 1.0855313539073392,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Ar",
+      "atomic_number": 18,
+      "valence_electrons": 8,
+      "psp_sha256": "08826c7b586a1ced5c26deaa690ccf0db378183a29e423b00d0501c3a50ba8a7",
+      "partition": "development",
+      "predicted_alpha": 1.13515524752148,
+      "nearest_training_distance": 0.45718787259273397,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Ca",
+      "atomic_number": 20,
+      "valence_electrons": 10,
+      "psp_sha256": "153a796d33b630e3d32c6f9ccad59134b16fc686964fb3a0e5775783dc30beb3",
+      "partition": "development",
+      "predicted_alpha": 1.1504957775576554,
+      "nearest_training_distance": 0.4447994191968919,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Sr",
+      "atomic_number": 38,
+      "valence_electrons": 10,
+      "psp_sha256": "e1c172be6ea3cebdd9e309e7f4e6e4c3a60ff08471bc086368f38aa5f88b64bd",
+      "partition": "development",
+      "predicted_alpha": 0.8195474086175105,
+      "nearest_training_distance": 0.2942580623507011,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Pd",
+      "atomic_number": 46,
+      "valence_electrons": 18,
+      "psp_sha256": "f754e1e2d952fc38de399f2010a601c3123c7dc78a240500154b47d966f3c1f9",
+      "partition": "development",
+      "predicted_alpha": -0.40135671343150614,
+      "nearest_training_distance": 0.14206709739055629,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Xe",
+      "atomic_number": 54,
+      "valence_electrons": 8,
+      "psp_sha256": "0d69a9d42f0f4cb1b896bc585cde22278962dd742bf8471bbba0663151534d8e",
+      "partition": "development",
+      "predicted_alpha": 1.0070346383142592,
+      "nearest_training_distance": 0.3530571611923198,
+      "outside_training_input_range": false
+    },
+    {
+      "symbol": "Ba",
+      "atomic_number": 56,
+      "valence_electrons": 10,
+      "psp_sha256": "e1d0185b80feed6d755c5a5b9aad422815ad577f4aa8acb37a5e95768eb76e35",
+      "partition": "development",
+      "predicted_alpha": 0.8423796929644412,
+      "nearest_training_distance": 0.48206229877149764,
+      "outside_training_input_range": false
+    }
+  ],
+  "selected_training_mae": 0.004396274789105132,
+  "selection_mae": 0.2331655820027405,
+  "new_fits": 0,
+  "scf_runs": 0,
+  "validation_energy_targets_used": false,
+  "selection_is_independent_validation": false,
+  "scf_validated": false,
+  "source_hashes": {
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/export_kernel_candidate.py": "6daa113e717f129277691b205b5fe1a8e04f1d24237819125ff4c3265bfcbc87",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/tests/test_w1638_kernel_candidate.py": "3f8d4a294847cc0eae25569576d404d464a494132bd0d28f651b9128d160aa33"
+  },
+  "input_hashes": {
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/provenance/audit_7524895.json": "317f75d293a3a9ce864e14da6786a3aa4f1612a58a0d3375e71e76b561aa13cf",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/runs/alpha_7524895/fits/fit_039.json": "9fc4ffbf47f4a7733d1c575ad11274a391ad47d7c3a50ada37936a3b958cbd21",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/common.py": "f302a7ea414def30dcd41e346d3bf3fdfab2c02a4e5ee820e19b8bbf8d4ebe43",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/models.py": "a0f66834f03d0681b5f5f5102a99000d31df633bbd29d0b8749117026fbd5d64",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/run.py": "a4ba499902d377125beba6f065c8f820cc5ea14d9e22762ec0fea61743c2c544",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/prepare.py": "0a2b8971461f7eda7e7f2a573f4b1195a72d3c61af3d7d466fefb3b32365f0ca",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/collect.py": "ca956cf1a2dbc43eb80f148606f4ecb36454e99c96cbbef89849965480bfea46",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/submit.py": "14721e286bc64d734294176c97e71d92138e01d879be5c617e48c828d3eee308",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/verify.py": "f34927446554e881532ebc291ad4f4bef82cfac50dcb4ecd132dc6e15b23d12d",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/run_w16.38v_alpha.sh": "a20c362ad47ad4a1efea1b53440c01d81d026f8f6486add76a092069b93690c9",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/plan.json": "3039d528bde925c5ddc66933d7d64ad4882023a70c5b7dcdba559f0bff58344c",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/PROPOSAL.md": "3decaa54e7a25e8e97c41c7d517e5227295a841bc6e2e71a9419b7d953ad33f2",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/README.md": "256eeb7bdb70207c5531ebc8cd4d88aec4852010e52ac6ead68005782cecb463",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/tests/test_w1638_models.py": "86ba853181e4f062dff8cc639af7dee20a3eaa2cc0688416c7e6ac05f24ed638",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/tests/test_w1638_runtime.py": "f3ba3b2f434926c133fc460c9f2f87a9fcfb9114a97adc414d38fdf3f2c992df",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/functional_expressions/w13.4v/model.json": "c9ada2c2777652dab34275d62f3ffe0c77f8691412adcb97e64413390e85f859",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.36v/ne_input_fix/provenance/Ne_7522224/summary.json": "48def0f787a88419ced3f6877c4f045923da17858715c9e041fab18a04a33147",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.21v/provenance/input_audit_20261112.json": "ea76c8a143b6cf9a829ffd15ee1c746d353354d322a2621df44ec2f59c86b1d6",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.36v/ne_input_fix/provenance/Ne_7522224/report.json": "5b711ac870224ea655d7a8d763b055af8bc649d98accdecf826cf4e8be471da2",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.36v/ne_input_fix/provenance/Ne_7522224/manifest.json": "1677ce147529b16687b792a0616d606d79aeb30adf61086aa0fff52f791813d5",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.36v/ne_input_fix/provenance/Ne_7522224/audit.json": "f6ac10e5064899d7844458d551e8629afb1a9fce3c0e1d96a6efa465bd8fa37f",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.36v/ne_input_fix/provenance/Ne_7522224/atom.out": "069e6337f30eefe7700f107a4b3cdf6e6ccb19e2ceac0cba914e7e55bfa37241",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.36v/ne_input_fix/provenance/Ne_7522224/before_summary.json": "c6f08788a7c0bb5e714a322c090ef58b85a4b1aaf404563af9aba25b75bf7896",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.36v/ne_input_fix/provenance/Ne_7522224/submission_total7.json": "e90148e4ba16776a2256248f2cb1bd459f48648a47762d91b73f0abdfd06aece",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.37v/common.py": "341f024404cbe9d67c1717a30ac6ee5a5403162a579fc4dce86e8b90de9d1c4e",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.37v/data.py": "833bcf775a354b5188010b60475a7b82f61914bb17d64630410cbf15371ad04a",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.37v/fit.py": "cc8f4b158f31681a8d09b5dd7d3c34767a6a1c205ba34f144a36e04e78ed1188",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.37v/verify.py": "c1b4fe069e8c72bbdc3a457deb9540da9518cdd5f45207f070cb598fe3306da8",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.37v/run_fit.sh": "ced944460503f020138a0e52d130bfa0dd64d251cd332ce56941d5523bc4d984",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.37v/fit_plan.json": "4632eeea8fb6a515c57b615efe7b98f6736d080d52f9055407f69eca23e857aa",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.37v/README.md": "7140965552b7ac3a978770d40234d48ae356c1d26adc7006d2c69593470171a4",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/tests/test_w1637_alpha_predictor.py": "bdde1ac72146d3972c3670babbc143dab1cbdae4eb5047c05b222dacbee3cbbf",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.37v/provenance/predictor.json": "2b56bf6d277aba4ca8e4b3074d8526dce4281b7affccbcd4b214f6b20921e700",
+    "/home/hice1/dfranco32/miniconda3/envs/dft-rnd/lib/python3.11/site-packages/numpy/__init__.py": "8236a753805db34c29ef9cd03694e0af883b6325eb4fd246cc83d2be0b847e89",
+    "/home/hice1/dfranco32/miniconda3/envs/dft-rnd/lib/python3.11/site-packages/scipy/__init__.py": "a72412a5c62442876e073a01da1910c84b7214d1382380b71a873b470420dd68",
+    "/home/hice1/dfranco32/miniconda3/envs/dft-rnd/lib/python3.11/site-packages/sklearn/__init__.py": "7dddca4734d14252e358db0ae8bfa0b54da4de7a1f66ba4c92b39b751bb363b4",
+    "/home/hice1/dfranco32/miniconda3/envs/dft-rnd/lib/python3.11/site-packages/scipy/optimize/_lbfgsb_py.py": "b24ae44c2d63cd88a34b3a95b1380a219d274f87bb99b84faba2b44f6b6d6dd9",
+    "/home/hice1/dfranco32/miniconda3/envs/dft-rnd/lib/python3.11/site-packages/sklearn/kernel_ridge.py": "6fd7727a7b270b7be7261908252ce802d54ee7e40360fe1c97b1860ffd352141",
+    "/home/hice1/dfranco32/miniconda3/envs/dft-rnd/lib/python3.11/site-packages/sklearn/linear_model/_ridge.py": "a0a8c5e26611c1bc91a97ae85d6add59b98a2fa5c92ff7c25467ea88bd6e4ce3",
+    "/home/hice1/dfranco32/miniconda3/envs/dft-rnd/lib/python3.11/site-packages/sklearn/neural_network/_multilayer_perceptron.py": "ab529cbf71f881a411eaca3f3fbedea299e85869b6ebdc71b8233f2cf2c2222d",
+    "/home/hice1/dfranco32/miniconda3/envs/dft-rnd/bin/python3.11": "f53cb8e77721dbbf77baef883a431605530a4456e662be37a12a017bfe6815c2",
+    "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/provenance/tests.json": "0ec059d1cb2b450c703d94b98d8bf8522106c1901fb02c6053f23e007a8db7df"
+  }
+}

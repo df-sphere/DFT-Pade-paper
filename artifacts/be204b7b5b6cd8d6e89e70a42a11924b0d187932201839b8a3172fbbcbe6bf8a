@@ -1,0 +1,6 @@
+Method,"Full SCF Seconds, Round0 / Round1",Median Minutes,"Iterations, Round0 / Round1",Exchange Error (mHa),Total-Energy Error (mHa)
+PBEx control,486.328 / 488.666,8.125,39 / 39,127.832321,75.202758
+HSMP20 original,1300.974 / 1275.437,21.470,88 / 87,16.326839,0.367315
+HSMP20 optimized4,1118.072 / 1129.086,18.726,89 / 94,16.326839,0.367315
+HSMP6 original,557.098 / 553.353,9.254,32 / 32,49.202092,18.462423
+HSMP6 optimized4,480.310 / 483.254,8.030,32 / 32,49.202092,18.462423

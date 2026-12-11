@@ -1,0 +1,8 @@
+Partition,Atom,PBEx error,HSMP w13.4v error,SIMPLE w14.8v error,Beats PBEx,Beats HSMP
+Validation,Be,40.710551,4.400343,32.186068,Yes,No
+Validation,Ar,55.861626,9.983849,4.797704,Yes,Yes
+Validation,Ca,68.932094,17.873930,19.882061,Yes,No
+Validation,Sr,53.876531,13.229729,15.868967,Yes,No
+Validation,Pd,35.287312,21.070077,59.905512,No,No
+Validation,Xe,16.352823,15.381929,10.777294,Yes,Yes
+Validation,Ba,30.406456,5.270098,3.811917,Yes,Yes

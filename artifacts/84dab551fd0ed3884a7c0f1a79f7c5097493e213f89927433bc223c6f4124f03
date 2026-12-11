@@ -1,0 +1,1474 @@
+WORKING PAPER DOSSIER: THEORY, EQUATIONS, EXPERIMENTS AND RESULTS
+Date: 2026-12-08
+Status: working manuscript material, NOT a final publication or compute approval.
+Research task: model-rnd; restart checkpoint: MODEL_RND_RESUME.md.
+User specifically requests discussing theory, equations, new additions,
+experiments and results together. Scientific decisions remain proposals.
+
+EDITORIAL AGREEMENT
+- Retain working version names, job IDs, filenames and artifact hashes now.
+  They identify exactly which model/protocol supports each result. At final
+  publication, replace internal labels with descriptive method names and
+  retain the mapping in reproducibility/supplementary material, not discard it.
+- Each contribution follows: equation -> motivation -> experiment/ablation
+  -> result -> supported conclusion and limitations. Section9 supplies the
+  evidence map and pending experiments; planned work is not a result.
+- Main story: explicit wavelet fit; direct-HSMP Pade selection; detailed
+  stability construction; per-term density embeddings; physics-informed loss;
+  configuration-alpha embedding; actual atom accuracy/convergence/runtime.
+- This dossier is intentionally longer than the eventual paper: shorten only
+  after deciding which claims and experiments the final manuscript supports.
+
+READING MAP
+Sections1-2: titles, story and current-evidence abstract.
+Section3: physical references, wavelet equation and original-hypothesis history.
+Section4: descriptors/PCA, coefficient networks, Pade, stability, losses, alpha.
+Section5: proposed signed-error analysis; Section6: proposed contributions.
+Section7: manuscript outline; Section8: numerical tables with version/source.
+Section9: completed/partial/needed evidence and controlled ablations.
+Sections10-12: figures, source/literature map and open decisions.
+Section13: frozen model identities, protocol distinctions and publication checks.
+
+1. TITLE AND CENTRAL QUESTION
+
+Recommended working title:
+  Density-Conditioned Pade Exchange Models for Self-Consistent
+  Pseudopotential Atoms
+
+Alternative emphasizing the supervision:
+  Learning Atomic Exchange from Energies and Potential Responses:
+  Embedded Pade Models with Configuration-Based Calibration
+
+Alternative emphasizing the experimental development:
+  From Wavelet Fits to Density-Conditioned Pade Models for Atomic Exchange
+
+Do not put universal, open-shell, wavelet-enabled, or faster-than-PBE in
+the title without the corresponding evidence. The deployed main model
+has no wavelet network. Closed-subshell results do not establish open-shell
+performance. This does not withdraw the broader advisor requirements.
+
+Central question:
+  Can a density-based rational exchange model, trained on both exchange
+  energy and its density responses, deliver accurate and practical
+  self-consistent total energies for pseudopotential atoms?
+
+The paper should answer scientific questions, not narrate every job.
+User clarification: the wavelet contribution is the explicit fitted equation
+and how accurately it reproduces the training exchange energies. "Fitting is
+not generalization" is not our claimed discovery or the main wavelet story.
+Neural networks are also mathematical expressions and can fit flexible data;
+the distinction here is a finite, exported sum of known basis functions with
+fixed amplitudes, requiring no amplitude-predicting network at evaluation.
+Do not call a4320-term dictionary compact or automatically interpretable.
+
+Wavelet equations and their fit results belong in the MAIN paper, alongside
+the detailed Pade stability construction and the two conditioning mechanisms:
+density-conditioned term coefficients and configuration-conditioned alpha.
+Validation remains reported to justify model selection, not as a newly
+discovered generalization principle. Extended job/architecture history belongs
+in supplementary material.
+
+Proposed narrative, grounded in the original documents:
+  We initially hypothesized that localized wavelet representations would
+  learn exchange structure and that Pade distillation would retain useful
+  information in a compact, differentiable expression. Early experiments
+  supported that route. We subsequently obtained an explicit wavelet expansion
+  with nearly zero integrated training error. Direct HSMP-input embedded Pade
+  models gave better validation in the tested atomic protocols, so we retained
+  that model for deployment. We document the safeguards that make its energy
+  and potential numerically usable, its density-conditioned term coefficients,
+  and separate configuration-to-alpha calibration for total-energy accuracy.
+
+"Pade alone" here means NO wavelet teacher/runtime stage, not no descriptors
+or neural coefficient embeddings. "Hypothesized" is more accurate than
+claiming a theorem that a wavelet/Pade combination must be optimal.
+
+2. ABSTRACT: CURRENT-EVIDENCE DRAFT
+
+We investigate density-conditioned Pade exchange-energy models for isolated
+pseudopotential atoms. Motivated by localized wavelet approximation and
+compact rational distillation, we construct an explicit4320-term wavelet
+expansion attaining integrated training exchange MAE7.934e-5mHa. Its complete
+formula and coefficients define evaluation without an amplitude-predicting
+network. Validation comparisons favor a direct-descriptor Pade model for
+the current atomic setting. Multiscale density moments provide neighborhood
+information, while small neural networks condition polynomial coefficients
+on global density statistics. A positive rational denominator, bounded
+coefficient and energy corrections, and smooth low-density embedding weights
+regularize deployment. The exchange potential is
+obtained by differentiating the complete integrated energy, including
+descriptor and embedding dependence. Training combines integrated Fock
+exchange energies with optimized-effective-potential response targets.
+A separate configuration-to-alpha predictor calibrates the frozen model
+against independent Hartree-Fock total energies on training atoms. In
+three-dimensional self-consistent calculations, the predicted-alpha model
+reduces mean absolute total-energy error from 45.440492 to 0.237820 mHa
+over seven training configurations. Development-validation evidence is
+incomplete: the two currently comparable accepted cases improve both total
+and exchange errors, while missing reference calculations prevent a full
+benchmark conclusion. Exchange regressions and runtime overhead remain.
+We distinguish fitting accuracy, derivative consistency, calibration,
+numerical acceptance and unseen-configuration transfer, and identify the
+additional evidence required for broader atomic applicability.
+
+This abstract deliberately does not convert training success into a
+generalization claim. Rewrite its results sentences after the final tests.
+
+3. NOTATION AND ESTABLISHED THEORY
+
+Use atomic units throughout; Ha = hartree, mHa = 0.001 Ha.
+r is a spatial position; i indexes a quadrature/grid point at r_i.
+w_i is its integration weight, not a fitted parameter.
+n(r) is explicit-electron density; psi_a and f_a are orbital a and its
+occupation. PSP = pseudopotential; SCF = self-consistent field;
+HF = Hartree-Fock; OEP = optimized effective potential;
+PBEx = Perdew-Burke-Ernzerhof exchange with correlation excluded.
+
+3.1 Hamiltonian, occupations and total energy
+
+  n(r) = sum_a f_a * |psi_a(r)|^2
+  H = -0.5*Laplacian + V_PSP_local + V_PSP_nonlocal + v_H[n] + v_x[n]
+  H psi_a = epsilon_a psi_a
+  v_H(r) = integral n(r')/|r-r'| dr'
+  E_H[n] = 0.5 * integral n(r)*v_H(r) dr
+  E_total = T_s + E_PSP + E_H + E_x + E_ion
+  T_s = sum_a f_a * <psi_a | -0.5*Laplacian | psi_a>
+  E_PSP = sum_a f_a * <psi_a | V_PSP_local + V_PSP_nonlocal | psi_a>
+
+E_ion denotes the common ionic/reference contribution in the chosen solver.
+Use the same PSP, explicit electrons, occupations, relativistic convention,
+discretization and energy convention for every matched comparison.
+There is no correlation term. Total energy is not the uncorrected sum of
+orbital eigenvalues. A nonlocal PSP operator is not pointwise multiplication.
+
+For a separable PSP, the operator structure is:
+  V_PSP_local(r) = sum_A V_local_A(|r-R_A|)
+  [V_PSP_nonlocal*psi](r) = sum_A sum_ab beta_Aa(r)*D_Aab *
+                          integral conjugate(beta_Ab(r'))*psi(r') dr'
+Here R_A is nucleus A's position, beta_Aa are supplied projectors and D_Aab
+their coupling coefficients. These come from the PSP, not the exchange fit.
+Occupations fill the lowest appropriate PSP eigenstates for the explicit
+electron count; they do not skip eigenvalues from an all-electron solve.
+
+Discrete integration conventions:
+  E_x = sum_i w_i*e_x(i), with e_x energy per volume
+  w_i = dx*dy*dz on the uniform3D Cartesian grid
+  w_i = 4*pi*r_i^2*w_radial_i for spherical radial quadrature
+Weights are not NN inputs or learnable amplitudes. All reference states use
+their actual integration convention; do not compare unweighted point sums.
+
+3.2 Fock exchange, exchange hole and OEP: distinguish the roles
+
+For spin label s and spin-orbital occupations f_as:
+  gamma_s(r,r') = sum_a f_as * psi_as(r) * conjugate(psi_as(r'))
+  E_x_Fock[psi] = -0.5 * sum_s integral integral
+                  |gamma_s(r,r')|^2/|r-r'| dr dr'
+
+For the conventional exchange-hole energy-density representation:
+  h_x(r,r') = -sum_s |gamma_s(r,r')|^2 / n(r)
+  e_x_hole(r) = 0.5*n(r)*integral h_x(r,r')/|r-r'| dr'
+  E_x_Fock = integral e_x_hole(r) dr
+
+The hole expression and Fock expression give the same integrated exchange
+on the same orbitals. A local energy-density representation has a convention;
+integrated equality does not define a unique pointwise target.
+
+  v_x(r) = delta E_x[n] / delta n(r)
+
+OEP supplies a local exchange-potential reference for the orbital-dependent
+exchange problem. It is NOT exchange-hole energy density. HF uses a nonlocal
+Fock operator; local-potential OEP and HF need not have identical optimized
+orbitals or total energies. Match each reference to its intended loss/metric.
+
+Established PSP, Fock, OEP and moment-invariant theory are not our inventions.
+
+3.3 Wavelet theory and the explicit near-zero-training-error equation
+
+Classical wavelet analysis constructs localized functions at different
+scales and positions. A one-dimensional prototype is:
+  psi_scale,center(q) = scale^(-1/2)*psi((q-center)/scale), scale>0
+
+Under suitable basis/frame assumptions, sufficiently rich wavelet expansions
+approximate broad function classes. This motivates expressive models; it
+does not prove that our finite dictionary approximates every functional,
+that its optimizer finds the best fit, or that unseen atoms generalize.
+Our implemented Gaussian-windowed oscillatory dictionary is wavelet-inspired,
+not a demonstrated complete orthogonal wavelet basis. Descriptor-space
+localization is also not the same as localization in physical space.
+
+The October2025 proposal ../documents/WaveletDftFramework_Gx.md proposed:
+  e_x(r) = e_LDAx(n(r))*G_x(r)
+  G_x(r) = 1 + sum_k amplitude_k * envelope_k(tau_k(r))*atom_k(r)
+  tau_k(r) = direction_k dot descriptors(r)
+  envelope_k(tau) = lambda_k*tau^2/(1+lambda_k*tau^2)
+  atom_k(r) = exp(-(tau_k(r)-center_k)^2/(2*width_k^2))
+              * cos(frequency_k*(tau_k(r)-center_k)+phase_k)
+
+Its rationale was to capture localized variations over several descriptor
+scales, learn amplitudes/directions, then distill the enhancement factor G_x
+into a compact rational expression for SCF. ../documents/wdft.md developed
+amplitude regression and neural-amplitude/projection alternatives. The
+March2026 ../documents/wavelet_dft_report.md introduced importance-weighted
+projection PCA and the positive denominator 1+R^2 for compact deployment.
+Those documents contain intended physics constraints; they are not evidence
+that every constraint was implemented or satisfied in the current model.
+High projection variance retained by PCA does not by itself prove small
+energy/potential error after compression.
+
+The later near-zero experiment w16.15v is a DISTINCT coefficient-only fit:
+  u_W(i) = frozen_transform*((features_i-mean)/std)
+  x_ik = u_W(i)[channel_k]
+  Phi_k(i) = lambda_k*x_ik^2/(1+lambda_k*x_ik^2)
+             * exp(-(x_ik-center_k)^2/(2*width_k^2))
+             * cos(frequency_k*(x_ik-center_k)+phase_k)
+  e_W(i) = e_LDAx(n_i)*(1+sum_k a_k*Phi_k(i)), k=1..4320
+  E_W = sum_i w_i*e_W(i)
+  v_W(i) = (1/w_i)*dE_W/dn_i
+
+The transform, channels, shapes and normalization are fixed from source
+neural-network job6908486. Only4320 scalar amplitudes a_k are fitted; they
+do not depend on the point or on a global density embedding. There is NO
+amplitude-predicting network in this coefficient fit and NO Pade distillation
+after it. Do not confuse this test with wavelet-derived PCA feeding Pade.
+
+Because energy and its derivative are linear in a for a fixed basis:
+  E_W[n_A] = E_LDAx[n_A] + sum_k M_energy[A,k]*a_k
+  M_energy[A,k] = sum_i w_i*e_LDAx(n_Ai)*Phi_k(i)
+  C_A*v_W = C_A*v_LDAx + sum_k M_response[A,:,k]*a_k
+
+M_response contains the projected full density derivative of each integrated
+basis contribution. Stacking normalized energy/response rows gives a matrix
+least-squares problem with ridge regularization and bounds |a_k|<=0.5.
+There are1264 data rows versus4320 coefficients BEFORE adding the ridge rows.
+All1596 points per atom contribute, but they are not1596 independent pointwise
+energy targets: this fit has zero pointwise-loss weight. Ridge shrinks rather
+than explicitly removes terms. The original fit used ridge1e-8; the recorded
+follow-up selected0.01 using TRAIN-atom coefficient holdouts.
+
+With M and b denoting the stacked normalized rows/targets, the exact fit is:
+  minimize_a ||M*a-b||^2 + lambda_ridge*||a||^2, subject to |a_k|<=0.5
+  augmented_matrix = [M; sqrt(lambda_ridge)*I]
+  augmented_target = [b; 0]
+Energy rows are divided by max(|E_ref_A|,1 Ha); response rows by
+sqrt(max(||C_A*v_OEP||^2,0.01 Ha^2)) and multiplied by sqrt(0.01).
+All stacked atom rows are additionally divided by sqrt(7). Thus their
+squared residual reproduces the mean energy+response loss, not an
+unweighted sum over spatial points. The dense bounded solver works on the
+augmented least-squares system, not an explicitly formed M^T*M inverse.
+Source: w16.15v/fixed_wavelet.py and direct_fit.py. Changing lambda_ridge
+changes the coefficient fit, not a denominator in the wavelet equation.
+
+Matched saved-state integrated exchange-energy MAE, in mHa:
+  Model                            TRAIN          Development validation
+  Fixed wavelet4320, ridge1e-8      0.00007934     258.701625
+  Fixed wavelet4320, ridge0.01      2.814659        41.281944
+  Embedded HSMP20 Pade             3.590820        14.757718
+  PBEx                           43.877694        42.195123
+
+These are seven fitting/seven development atoms on SAVED radial densities,
+not final SCF energies or an independent blind test. The near-zero fit had
+nonzero TRAIN OEP-response error0.395532mHa and gauge-aligned potential
+MAE1.820954Ha. Near-zero integrated exchange error is not zero local error.
+
+Main result: a fully specified wavelet equation with4320 exported amplitudes
+closely reproduces the supplied integrated training exchange energies. Show
+the equation, fitted parameter count, coefficient export and measured error.
+This is an explicit representation result, not merely a high-capacity neural
+network's training score. The fixed amplitudes came from the matrix fit, not
+an amplitude network evaluated for every new point. The projection and basis
+originated in earlier neural training; do not erase that provenance.
+
+Validation limitation: this fit does not identify a uniquely transferable functional.
+Sparse configuration coverage, weak regularization, constrained-response
+null directions and local error cancellation are plausible contributors;
+their individual causal effects are not all established. Ridge substantially
+improved transfer, yet the retained Pade was better in this comparison.
+This is evidence about our models/training, not a disproof of wavelet theory.
+
+3.4 How experiments changed the original hypothesis
+
+- Early matched local-validation results favored learned-wavelet PCA4 over
+  direct raw-descriptor PCA4: enhancement-factor MAE0.001373 vs0.012430,
+  w0.2v vsw2.0v. Preserve that positive evidence, not a story that wavelets
+  always failed. Source: research-history model dossierN3 and its provenance.
+- Later atom experiments changed data, supervision, embedding and dimension.
+  In w16.2v, matched567-parameter six-component Pade models gave saved-state
+  validation exchange MAE27.262029mHa for directHSMP6 vs33.837513 for
+  wavelet-derived6. The latter's training MAE was slightly lower, so this is
+  a transfer gain, not uniform superiority on every metric.
+- In the same atomic development benchmark, wavelet20 uncentered projection
+  gave28.827543mHa saved-state validation error; centeredPCA w16.3v gave
+  29.004mHa. DirectHSMP20 gave14.757718mHa but had longer training history.
+  Do not attribute that whole difference solely to removing wavelets.
+- Actual radial SCF corroborated the retained model choice: validation
+  independent-HF total MAE12.756mHa forHSMP20 vs32.233 forwavelet6 and
+  28.208 forwavelet20 in the documentedw16.2v comparison. These are NOT
+  the saved-density MAEs above. Warm-start radial timing is not cold3D timing.
+- The later4320-term coefficient fit separately demonstrated near-zero
+  training error without good transfer, reinforcing that approximation
+  capacity alone is not the selection criterion.
+
+Therefore write "direct HSMP-input embedded Pade was the best retained
+atomic model in our tested protocols", not "wavelets cannot generalize"
+or "Pade is universally superior". Historical w4.8v success used a different
+correlated/hybrid-calibrated benchmark, not this pure-exchange atomic test.
+
+4. MODEL EQUATIONS AND WHAT WE ADD
+
+4.1 Neighborhood information: fixed HSMP descriptors
+
+HSMP denotes this project's multiscale density-moment descriptor bank.
+For displacement a, radius R, y=a/R, V_R=4*pi*R^3/3:
+  K_R(a) = indicator(|a|<=R) / V_R
+  M_R(r) = integral K_R(a)*n(r+a) da
+  d_R,k(r) = integral K_R(a)*y_k*n(r+a) da
+  Q_R,kl(r) = integral K_R(a)*(3*y_k*y_l-|y|^2*delta_kl)*n(r+a) da
+  S1_R = sum_k d_R,k^2
+  S2_R = sum_kl Q_R,kl^2
+
+delta_kl is 1 for k=l and 0 otherwise. Radii are
+R=(0.5,1,1.5,2,2.5,3) bohr. Six M, six S1 and six S2 give 18 descriptors.
+With sigma=|gradient n|^2:
+  x(r) = [n, sigma, M_R1..M_R6, S1_R1..S1_R6, S2_R1..S2_R6]
+
+This is a 20-component input. Radial training integrates full spherical
+neighborhoods, not a line of density samples. Nonspherical transfer is a
+separate experimental question. Fixed radii do not automatically enforce
+the exact coordinate-scaling law of exchange.
+
+4.2 Principal component analysis (PCA)
+
+  u_k(r) = sum_a A_ka * ((x_a(r)-mu_a)/s_a - c_a)
+
+mu and s are training feature means/scales, c is PCA centering, and the
+rows of A are covariance eigenvectors. Fit all preprocessing on TRAIN only.
+For normalized training rows X and their mean row c:
+  covariance = (X-c)^T*(X-c)/(N_points-1)
+  covariance*a_k = eigenvalue_k*a_k
+  A[k,:] = a_k^T
+Stored raw-feature scales below1e-6 are replaced by1 in the documented
+parent preprocessing. PCA uses equal training-point weights, not quadrature
+weights. Its variance objective has no HF/OEP or physics-loss supervision.
+HSMP20 retains all 20 components: rotation/scaling, NOT compression.
+HSMP6 retains six components but still starts from all 20 original inputs.
+No wavelet learning is used to construct this deployed parent's projection.
+
+4.3 First conditioning level: density embeddings for every Pade term
+
+For density regularization eps=1e-18 and gradient sigma:
+  D_n = 4*(3*pi^2)^(2/3)*(n+eps)^(8/3)
+  t = sigma/(sigma+D_n)
+  e_LDAx = -(3/4)*(3/pi)^(1/3)*n*(n+eps)^(1/3)
+  F_PBE = 1 + kappa*mu_PBE*sigma/(kappa*D_n+mu_PBE*sigma)
+  kappa=0.804; mu_PBE=0.2195149727645171
+
+For the current smoothed 3D runtime, rho0=1e-12:
+  h(n) = n*n^2/(n^2+rho0^2)
+  z_a[n] = sum_i w_i*h(n_i)*t_i^a / max(sum_i w_i*h(n_i),1e-30), a=1,2
+
+The original radial training form uses h(n)=n. Explain this deployment
+change explicitly and cite its tests; do not silently equate the two forms.
+z is shared by all points of an atom at an iteration, but changes with n.
+It is not atom identity, average energy or a directly fitted label.
+
+Each numerator coefficient j has its own small neural network:
+  g_jh(z) = tanh(sum_a B_jha*z_a + b_jh), h=1..4
+  ell_j(z) = sum_a Aemb_ja*z_a + sum_h V_jh*g_jh(z) + c_j
+  p_eff_j(z) = p_j + 0.25*tanh(ell_j(z))
+
+p_j and all network weights/biases are learned jointly. During SCF they
+remain fixed; p_eff changes through z[n]. This is an ADDITIVE bounded
+coefficient correction, not multiplication by a single shared embedding.
+All numerator terms, including the constant, are conditioned this way.
+Denominator coefficients are not embedded in this selected parent.
+
+Make the multiplication explicit in the paper:
+  embedding_shift_j[n] = 0.25*tanh(ell_j(z[n]))
+  term_j(r) = (p_j + embedding_shift_j[n])*phi_j(u(r))
+  P(u(r),z[n]) = sum_j term_j(r)
+
+Thus the embedding correction DOES multiply its polynomial term, in addition
+to the base coefficient's contribution. It is not p_j*embedding_shift_j.
+Different j have different learned network weights, even though they receive
+the same two density statistics z. The local u(r) changes across points;
+z[n] provides whole-atom context shared across points in that iteration.
+
+Purpose to test: can the same polynomial adapt to different density
+environments without a separate coefficient table for each element?
+The derivative must include dz/dn. ArchitectureIII's optional pooled-density
+proposal is a historical motivation, not this exact implemented formula or
+proof that transport/feature embeddings were retained in the final model.
+
+4.4 Pade energy, safeguards and its derivative
+
+  phi(u) = [1, u_1..u_20, all u_k*u_l with k<=l]
+  P(u,z) = sum_j p_eff_j(z)*phi_j(u)
+  R(u) = q_0 + sum_k q_k*u_k
+  Q(u) = 1+R(u)^2
+  deltaF(r) = 0.5*t(r)*tanh(P(u(r),z[n])/Q(u(r)))
+  E_parent[n] = sum_i w_i*e_LDAx(n_i)*(F_PBE(i)+deltaF(i))
+  v_parent(i) = (1/w_i)*dE_parent/dn_i
+
+Numerator: 231 terms, degree <=2. Denominator: 21 learned coefficients
+inside a squared linear form, not 231 independent quadratic coefficients.
+Networks: 4389 parameters. Total learned parent parameters: 4641.
+
+Q>=1 prevents real poles; |p_eff-p|<=0.25 and |deltaF|<=0.5*t bound
+coefficient shifts and enhancement corrections. These are architectural
+safeguards, not additional training penalties. They do NOT prove bounded
+potential derivatives, universal exact constraints or SCF convergence.
+
+The derivative must include all neighboring points, PCA, both embedding
+numerators and their density-dependent normalization. It is not de_x(i)/dn_i
+alone. Finite-difference checks of the complete energy test this consistency.
+
+4.4.1 Stability construction: what each added ingredient does
+
+Use the complete calibrated expression, not an isolated polynomial:
+  e_x(i) = e_LDAx(n_i) * [F_PBE(i) + alpha*0.5*t_i*tanh(P_i/Q_i)]
+
+(a) Baseline plus correction.
+PBEx supplies the baseline; the model learns a correction. alpha=0 gives the
+regularized PBEx control exactly. This is not a ceiling on accuracy or an
+automatic uncertainty fallback. The factor e_LDAx suppresses the local
+energy-density correction as density vanishes; it alone does not suppress
+every nonlocal/global contribution to the potential.
+
+(b) Pole-free denominator.
+  Q=1+R^2 >=1
+The unrestricted rational alternative can approach Q=0. This construction
+eliminates that failure mathematically for finite real R. It does not bound
+P, its derivatives, or intermediate floating-point squares against overflow.
+Keep finite-value checks and documented input-domain tests.
+
+(c) Outer saturation and reduced-gradient gate.
+  0<=t=sigma/(sigma+D_n)<=1
+  |alpha*0.5*t*tanh(P/Q)| <=0.5*|alpha|*t
+The hyperbolic tangent prevents the enhancement correction from growing
+without limit with the polynomial. t=0 removes it at zero density gradient.
+The original0.5*t bound applies atalpha=1; never quote it unchanged after
+calibration. The frozen predictor'salpha in(-1,2) gives a bound belowt.
+Bounded energy enhancement is not a proof of bounded functional derivatives.
+
+(d) Bounded per-term coefficient conditioning.
+  p_eff_j=p_j+0.25*tanh(ell_j(z)); |p_eff_j-p_j|<=0.25
+This limits density-driven coefficient shifts. It bounds neither the base
+coefficient p_j nor the polynomial monomial. No separate clipping of the
+potential or frozen-embedding derivative shortcut is introduced.
+
+(e) Regularized density factors and mass normalization.
+Use n+eps in the documented local powers, eps=1e-18, and
+M=max(sum_i w_i*h(n_i),1e-30) in the embedding denominator. Differentiate the
+implemented branches. These are numerical regularizations with recorded
+units/settings, not new physics penalties or a license to accept negative n.
+
+(f) Smooth low-density weighting of the global embedding.
+The original h(n)=n has h'(n)=1 even in nearly empty regions. That can leave
+a global coefficient-response contribution to the potential unsuppressed.
+The deployed weighting instead uses:
+  w_tail(n)=n^2/(n^2+rho0^2)
+  h(n)=n*w_tail(n), rho0=1e-12 electrons/bohr^3
+  h'(n)=w_tail+2*w_tail*(1-w_tail)
+Both h and h' vanish as n tends to zero, reducing this tail sensitivity.
+For M above its floor and a=1,2, the FULL embedding variation is:
+  dz_a = (1/M)*sum_i w_i *
+    [h'(n_i)*(t_i^a-z_a)*dn_i + a*h(n_i)*t_i^(a-1)*dt_i]
+This includes the normalization derivative. Changing h changes the deployed
+functional; it is not merely a faster implementation or post-hoc smoothing
+of v_x. Document radial-training versus3D-runtime conventions explicitly.
+
+(g) Consistent derivative of every component.
+For fixedalpha, s=P/Q and d denoting a density-induced variation:
+  ds=(Q*dP-P*dQ)/Q^2
+  d(deltaF_alpha)=0.5*alpha *
+    [dt*tanh(s)+t*(1-tanh(s)^2)*ds]
+Then differentiate the e_LDAx prefactor and PBEx baseline too. dP includes
+both local monomial responses and every coefficient network's dz response;
+dQ includes dR; descriptors require their convolution/gradient adjoints.
+This prevents using an inconsistent potential, not all SCF failure modes.
+
+An explicit discrete chain rule makes the neighborhood dependence clear.
+Write E=sum_i w_i*f(n_i,sigma_i,u_i,z), with f the energy per volume above.
+In the following partial derivatives, hold the other arguments fixed:
+  v_x(k) = f_n(k)
+    + (1/w_k)*sum_i w_i*f_sigma(i)*d(sigma_i)/d(n_k)
+    + (1/w_k)*sum_i sum_b w_i*f_ub(i)*d(u_ib)/d(n_k)
+    + (1/w_k)*sum_a [sum_i w_i*f_za(i)]*d(z_a)/d(n_k)
+The first term uses the direct local n argument; density/gradient components
+inside u and z enter the other terms and must not be omitted. If D_l is the
+discrete derivative matrix along Cartesian direction l:
+  sigma_i = sum_l [(D_l*n)_i]^2
+  d(sigma_i)/d(n_k) = 2*sum_l (D_l*n)_i*(D_l)_ik
+For a linear moment m=L*n, its reverse contribution is L^T*dE/dm.
+Squared moment invariants add their ordinary chain-rule factors first.
+On a uniform grid, this reverse operation is implemented by the matching
+convolution adjoint; integration factors must follow the actual discrete
+operator. FFT acceleration does not remove any derivative term. These
+identities explain the full derivative, not a second independently fitted
+potential or a claim of continuum-limit accuracy.
+
+4.4.2 Evidence for stability and separation from solver settings
+
+Historical Ne test, same parent coefficients and1e-9 convergence tolerance:
+  Original w13.4v job5994546: timed out,230iterations,lastresidual0.08609.
+  Smooth embedding w13.5v job5996572: converged,232iterations,
+    residual2.086e-10; rho0=1e-12, potential mixing0.15 unchanged.
+This is one recorded3D Ne8-electron PSP convergence result, not a universal
+guarantee or a speedup. It took45.16minutes of SCF walltime historically;
+do not substitute it for the newer optimized-runtime measurements.
+
+Before that SCF, two saved-state tests showed exchange changes below
+2.462e-7mHa and vacuum-potential RMS reductions of roughly1e5. RMS means
+root mean square. These are fixed-density diagnostics, not reductions in
+SCF residual or HF error. Source: experiments/w13v/w13.5v/RESULTS.md.
+
+Keep three layers distinct:
+- Formula safeguards above: energy/derivative behavior.
+- Numerical solver choices: mixing, eigensolver accuracy and stopping rules.
+  They affect the iteration but are not terms in E_x. Do not claim stronger
+  damping always helps: the documented fine-grid Ne0.05 mixing trial failed
+  while its0.15 control converged. Extra inner eigensolver passes helped one
+  restart pair; this is not an all-system guarantee.
+- Numerical acceptance: finite fields, correct charge/occupations, derivative
+  checks, residual threshold and boundary test. Passing these is separate
+  from agreement with HF or full mesh/domain convergence.
+
+Likewise FFT caching, shared transforms, worker workspaces and folded PCA
+accelerate evaluation; parity tests establish unchanged mathematical output.
+In w16.19v's two-round Ne comparison, HSMP20 median full time fell from
+21.470 to18.726minutes with accepted endpoint parity. That is a runtime
+optimization result, not a new functional or better HF accuracy.
+
+Paper evidence should connect each property to its analytical bound or
+recorded test. Do not claim every safeguard's isolated causal benefit has
+been measured. Full-energy finite differences test derivative consistency;
+an SCF must still be run to establish convergence for a particular case.
+
+For a chosen charge-preserving density perturbation dn and small eta:
+  D_finite_difference = (E[n+eta*dn]-E[n-eta*dn])/(2*eta)
+  D_from_potential = sum_i w_i*v_x(i)*dn_i
+Use admissible nonnegative perturbed densities and several eta values when
+checking convergence of the numerical difference. Equality tests the
+implementation's energy/potential consistency, not closeness to OEP or HF.
+
+4.5 Physics-informed loss: joint energy and OEP-response training
+
+For training atom A, E_ref is integrated Fock exchange on the matched state.
+C_A is the saved number-conserving response projection, with C_A*1=0.
+It makes the loss insensitive to a constant shift of potential.
+
+  L_E(A) = ((E_parent[n_A]-E_ref_A)/max(|E_ref_A|,1 Ha))^2
+  L_v(A) = ||C_A*(v_parent-v_OEP)||^2 /
+           max(||C_A*v_OEP||^2,0.01 Ha^2)
+  L_parent = mean_TRAIN_atoms[L_E + 0.01*L_v]
+
+All 1596 radial quadrature points per training atom are included in the
+documented parent fit: seven atoms, 11172 points. All points contribute to
+the integrated energy and response calculation. This does NOT mean a
+nonzero pointwise energy loss: its weight is zero in this selected objective.
+Pade and neural parameters receive both losses through backpropagation,
+including mixed density/parameter derivatives for the potential term.
+Small projected-response loss is not proof of small pointwise potential error.
+
+Explain the physical supervision in plain words:
+- Energy term: match integrated Fock exchange on each reference state.
+- OEP-response term: match how exchange energy changes under the specified
+  small, charge-preserving density variations. Compare the derivative of OUR
+  energy with the OEP reference; do not train a disconnected potential model.
+- The same loss updates both Pade coefficients and all per-term neural weights.
+  Keeping the density derivative in the parameter computation graph is needed
+  for the OEP term to train the model.
+
+Separate three categories in the manuscript:
+  Active physical loss: energy error + 0.01*OEP-response error.
+  Built-in consistency/safeguards: potential=full energy derivative, Q>=1,
+    bounded coefficient/energy corrections, vanishing-gradient correction.
+  Not active as extra loss terms in this selected parent: coordinate-scaling,
+    virial, one-electron self-interaction, tail or pointwise-hole penalties.
+
+The original wavelet proposals considered additional physics constraints and
+some historical experiments varied them. Cite their individual protocols;
+do not inherit all proposed/historical penalties into the current model's
+loss. The separate alpha regression below has its own objective and does
+not add these constraints or retrain the parent using total SCF energies.
+
+Documented optimization of the retained parent:
+- w13.2v used Adam,1000 full-batch epochs, learning rate0.003, seed23,
+  selecting epoch980 using TRAIN loss. Initial p=0, q_0=0.2, other q=0;
+  hidden B has random scale0.2, other network parameters initially zero.
+- w13.4v continued that checkpoint for1000 epochs at0.0003, with fresh Adam
+  moments; continuation epoch1000 was selected. Checkpoints were compared
+  every10epochs on TRAIN loss, keeping the earliest tie. No PCA/wavelet refit.
+- A full-batch update accumulates gradients from all seven atoms and all
+ 1596 points/atom. It is not an epoch over a random point subsample.
+- Selected normalized TRAIN objective5.18762e-6 and mean normalized response
+  loss5.02022e-4. Mean response norm0.00519845Ha and reference energy
+  MAE3.59082mHa are separate, dimensionful diagnostics; pointwise gauge-
+  aligned potential MAE0.381877Ha is not zero. Report each with its definition.
+Source: documents/w13.4v_atom_functional_paper.tex and w13.4v/RESULTS.md.
+
+4.6 Second conditioning level: configuration embedding/predictor for alpha
+
+Let c denote atom/PSP metadata, distinct from the density embedding z[n].
+  E_x[n;c] = E_PBEx[n] + alpha(c)*(E_parent[n]-E_PBEx[n])
+  v_x[n;c] = v_PBEx[n] + alpha(c)*(v_parent[n]-v_PBEx[n])
+
+alpha is fixed during SCF. A density-dependent alpha would need extra
+derivative terms; that is NOT the deployed predictor.
+Training atom labels alpha*_A come from total-energy SCF calibration:
+  minimize over tested accepted alpha:
+    |E_total_A(alpha)-E_total_HF_A|
+These are best recorded labels, not certified global optima.
+
+The frozen predictor uses standardized x_c=[log(Z),log(Nv)]:
+  score(x_c) = sum_j beta_j*exp(-||x_c-x_j||^2/(2*0.5^2))
+  alpha(c) = -1+3*sigmoid(log(2)+score(x_c))
+  sigmoid(s) = 1/(1+exp(-s))
+
+Z is atomic number; Nv is explicit PSP electrons. beta_j are learned kernel
+ridge coefficients; selected penalty=0.001. This maps to (-1,2), not an
+uncertainty probability. Negative alpha reverses the parent correction.
+Training alpha prediction does not retrain Pade or its coefficient networks.
+
+Because c contains Z/PSP information, the COMPLETE calibrated model is
+configuration-conditioned E_x[n;c], not a universal density-only E_x[n].
+Global normalized embeddings also need a fragment-additivity check before
+claiming applicability to multiple separated atoms or general molecules.
+
+For the manuscript, distinguish what "alpha embedding" means here:
+  k_j(c) = exp(-||x_c-x_j||^2/(2*0.5^2))
+  k(c) = [k_1(c),...,k_7(c)]
+  alpha(c) = -1+3*sigmoid(log(2)+beta dot k(c))
+
+k(c) is a kernel feature representation of configuration, not a lookup table
+for atom identity and not the per-term density network. It is evaluated once
+for a configuration. It is also not a calibrated uncertainty estimate.
+
+Explicit matrix form, verified against w16.38v/models.py:
+  X = standardized log(Z),log(Nv) for the seven TRAIN atoms: shape7x2
+  K_ab = exp(-||X_a-X_b||^2/(2*0.5^2)): shape7x7
+  y_a = log((alpha*_a+1)/(2-alpha*_a)) - log(2): shape7x1
+  L_alpha(beta) = (1/7)*||K*beta-y||^2 + lambda*beta^T*K*beta
+  (K + 7*lambda*I)*beta = y, lambda=0.001
+
+I is the7x7 identity matrix; beta is the learned7x1 weight vector. At runtime:
+  score(c) = k(c)[1x7] * beta[7x1]
+  alpha(c) = -1 + 3*sigmoid(log(2)+score(c))
+
+Thus YES, this is a feature embedding followed by a learned matrix/vector
+product. The kernel matrix entries are calculated from configurations and
+the selected width, not individually free learned weights. Training uses
+transformed alpha targets and kernel regularization, not the parent's OEP
+loss and not merely raw [Z,Nv] times a learned vector. The displayed solve
+uses7TRAIN rows; withheld-TRAIN selection uses6rows and6*lambda instead.
+This also distinguishes the penalty strength0.001 from the actual full-fit
+diagonal increment0.007 used by the kernel solver.
+
+Both conditioning levels in one energy expression:
+  E_x[n;c] = sum_i w_i*e_LDAx(n_i) *
+    [F_PBE(i) + alpha(c)*0.5*t_i *
+      tanh(sum_j (p_j+embedding_shift_j[n])*phi_j(u_i) / Q(u_i))]
+
+First level changes the SHAPE through different term coefficients as n changes.
+Second level scales the WHOLE correction relative to PBEx for a configuration.
+During SCF, learned weights stay fixed, embedding_shift_j[n] changes with n,
+and alpha(c) stays fixed. A paper diagram and separate ablations must make
+these roles visible rather than describing both as one unspecified embedding.
+
+The combined form and its demonstrated behavior are proposed contributions.
+Evidence that either mechanism alone caused improvement requires controlled
+comparisons; the formula's expressivity is not itself a validation result.
+
+5. PROPOSED THEORY/ANALYSIS CONTRIBUTION: EXPLAIN TOTAL VERSUS EXCHANGE
+
+This is a useful algebraic diagnostic, not a new fundamental theorem.
+For method m, psi_m are its converged orbitals, n_m their density, and
+psi_HF the independent HF solution in the same physical/numerical setup.
+E_HF[psi_m] means evaluate the HF total-energy expression on psi_m WITHOUT
+solving another HF SCF. The non-exchange terms match those of method m.
+
+  Delta_total = E_m[psi_m] - E_HF[psi_HF]
+              = delta_functional + delta_orbital
+  delta_functional = E_x_m[n_m] - E_x_Fock[psi_m]
+  delta_orbital = E_HF[psi_m] - E_HF[psi_HF]
+
+Meanwhile independent-HF exchange difference is:
+  Delta_exchange = delta_functional
+                 + E_x_Fock[psi_m] - E_x_Fock[psi_HF]
+
+The second terms differ, so reducing |Delta_exchange| need not reduce
+|Delta_total|. Signed errors can cancel. Plot both signed contributions,
+not just their absolute sum. Under identical variational constraints and
+a true minimum HF reference, delta_orbital is nonnegative; finite-basis,
+occupation/ensemble differences or metastable HF must be checked before
+using that sign as a diagnostic. The decomposition assumes common ionic,
+Hartree, kinetic, occupation and zero-correlation/entropy conventions.
+
+Proposed example atoms: a strong joint win and Zn/Cd/Hg tradeoff cases.
+Reuse saved same-orbital Fock data where matched; otherwise budget any new
+Fock evaluations explicitly. No such computation is authorized here.
+
+6. WHICH PARTS ARE OUR CONTRIBUTION?
+
+Candidate methodological contributions, to substantiate with experiments:
+- An explicit wavelet equation and coefficient export achieving nearly zero
+  integrated training error. Validation is reported as the model-selection
+  context, not as a novel discovery that fitting differs from generalization.
+- A documented, pole-free and bounded Pade construction with smooth density-
+  embedding tails and the complete derivative, supported by numerical tests.
+- The particular combination of multiscale moments, bounded rational energy
+  and density-conditioned coefficients for EVERY numerator term.
+- Joint energy and charge-conserving OEP-response supervision, with a fully
+  differentiated nonlocal energy including global coefficient responses.
+- Separate total-energy configuration calibration of a frozen exchange model,
+  using a kernel feature embedding and tested without reference energies at
+  deployment. Keep this separate from per-term density conditioning.
+- A reproducible radial-to-3D assessment that separates fitting, transfer,
+  orbital relaxation, numerical acceptance and runtime.
+
+Do not claim we invented Pade approximants, embeddings, kernel ridge, PCA,
+OEP, exchange holes or energy-derivative supervision. Any priority/novelty
+claim needs a fuller literature review. Current additions are a model and
+training/deployment strategy, not an established new physical law.
+
+7. MANUSCRIPT SECTION PLAN
+
+1. Introduction: scientific question, prior learned exchange, scope and claim.
+2. Physical setting and references: Section3 equations; PSP/spin conventions.
+3. Wavelet approximation and initial wavelet/Pade hypothesis: localized basis,
+   learned projections/distillation, explicit coefficient-only equation and
+   near-zero training-fit evidence; validation comparison motivates selection.
+4. Descriptor representation: HSMP kernels, invariants, PCA, radial vs3D.
+5. First conditioning level: per-term density embeddings, rational energy,
+   detailed stability construction and complete derivative. Display bounds,
+   low-density weighting and coefficient-times-term formula; cite actual
+   convergence evidence separately from formula properties.
+6. Physics-informed training: energy/OEP-response targets, point coverage,
+   active losses versus architectural constraints versus unimplemented proposals.
+7. Second conditioning level: configuration feature embedding, TRAIN total-
+   energy alpha labels, predictor and its interaction with the frozen parent.
+8. Numerical implementation: FFT convolutions and adjoints, smooth tails,
+   memory/workspace reuse, cold starts, convergence and reference checks.
+   FFT means fast Fourier transform. Runtime changes need energy/potential
+   parity evidence, not claims that optimization changes physical accuracy.
+9. Experiments and results: each scientific question, controlled comparison,
+   observation and conclusion. Distinguish radial, 3D, calibration and transfer.
+10. Error analysis and limits: Section5 decomposition, alpha coverage, failures,
+   global embeddings, configuration dependence, spin and numerical uncertainty.
+11. Conclusions and reproducibility: supported claims, artifacts, missing work.
+
+Supplement: complete per-atom tables, architecture history, unsuccessful
+trials, detailed derivations, test/manifest hashes and numerical settings.
+
+8. RESULTS CURRENTLY SUPPORTED
+
+8.1 Definitions that must accompany every table
+
+TRAIN = fitting configurations; DEV = development validation, not blind test.
+All energy errors below use mHa unless a table explicitly specifies Ha.
+MAE = arithmetic mean absolute error over the stated atoms.
+
+  Saved-state exchange error = |E_x_model[n_saved]-E_x_Fock[psi_saved]|
+  Own-orbital exchange error = |E_x_model[n_model]-E_x_Fock[psi_model]|
+  Independent-HF exchange error = |E_x_model[n_model]-E_x_HF[psi_HF]|
+  Independent-HF total error = |E_total_model-E_total_HF|
+
+Each method has its own final orbitals in independent-HF comparisons.
+The first two Fock evaluations use supplied orbitals, not a new HF minimum.
+Pointwise energy-density and potential errors are different metrics again.
+Do not combine these definitions or different protocols into a best-of-atoms
+model. Missing cells are unavailable/rejected results, never zero error.
+
+8.2 Explicit wavelet equation: fit and regularization evidence
+
+w16.15v, fit6936171/scorer6936674; ridge follow-up6937444. Seven TRAIN/seven
+DEV saved radial PSP states, all1596 points/atom; no new SCF in this table.
+Exchange and OEP-response columns are mHa; response means per-atom projected
+response-error norm, not pointwise potential MAE. Source: ATOM_PAPER.md,
+Section2, and the w16.15v reports listed in Section11.
+
+| Model | TRAIN exchange MAE | DEV exchange MAE | TRAIN response error | DEV response error | PBEx wins TRAIN / DEV |
+|---|---:|---:|---:|---:|---|
+| Fixed wavelet A, ridge 1e-8 | 0.00007934 | 258.701625 | 0.395532 | 122.302458 | 7/7 / 0/7 |
+| Source NN 6908486 | 16.098232 | 101.643488 | 17.010673 | 188.021648 | 5/7 / 1/7 |
+| HSMP20 | 3.590820 | 14.757718 | 5.198453 | 22.564003 | 6/7 / 6/7 |
+| PBEx | 43.877694 | 42.195123 | 40.175241 | 30.524367 | baseline |
+| Fixed wavelet, ridge 0.01 (6937444) | 2.814659 | 41.281944 | 15.335679 | 36.011234 | 6/7 / 4/7 |
+
+Primary wavelet result: an exported explicit equation reproduces the TRAIN
+integrated energies almost exactly. The other columns preserve its scope.
+NN means neural network. Do not describe this as a matched parameter-budget
+comparison establishing universal superiority over NNs or Pade.
+
+8.3 Direct versus wavelet-derived projections: atomic saved-state comparison
+
+w16.2v job6825781, with frozen historical controls. Same seven/seven states.
+Exchange MAE is mHa; response norms and potential MAE are Ha. Potential MAE
+is density weighted and gauge aligned. Source: w16.2v/RESULTS.md.
+
+| Model | Train Ex MAE (mHa) | Validation Ex MAE (mHa) | Train response norm (Ha) | Validation response norm (Ha) | Validation potential MAE (Ha) |
+|---|---:|---:|---:|---:|---:|
+| PBEx | 43.877694 | 42.195123 | 0.040175 | 0.030524 | 0.718796 |
+| HSMP20 w13.4v coefficients/w13.5v runtime | 3.590820 | 14.757718 | 0.005198 | 0.022564 | 0.254307 |
+| Wavelet6 w16.0v continued6 | 8.957370 | 33.837513 | 0.025820 | 0.033245 | 0.723460 |
+| HSMP6 w16.2v | 9.609656 | 27.262029 | 0.026314 | 0.031941 | 0.738412 |
+| Wavelet20 w16.2v | 6.886590 | 28.827543 | 0.019782 | 0.054063 | 0.670396 |
+
+Here Wavelet6/20 mean wavelet-derived projection feeding embedded Pade,
+NOT the direct4320-term expansion above. The six-component comparison
+matches567 parameters and its recorded training budget; HSMP20 has a longer
+history. Centered wavelet20 w16.3v gave validation energy29.004mHa and
+response0.051164Ha; it did not displace HSMP20. See Section3.4 for actual
+radial/3D SCF comparisons and early experiments that favored wavelet PCA.
+
+8.4 Completed loss-normalization comparison and parent selection
+
+w13.4v job5980190: relative_control is the retained model. The alternative
+changes only the energy normalization to a shared1Ha scale; both continue
+the same parent for1000steps and retain OEPweight0.01. All table values are
+mHa. Fixed-reference metrics and SCF metrics are distinguished by row.
+Source: experiments/w13v/w13.4v/RESULTS.md.
+
+| Metric, mHa | Parent | Control | Absolute |
+|---|---:|---:|---:|
+| Training energy MAE | 5.777784 | 3.590820 | 0.187709 |
+| Validation energy MAE | 17.259904 | 14.757719 | 19.878501 |
+| Training OEP response | 7.530081 | 5.198452 | 8.775514 |
+| Validation OEP response | 26.653421 | 22.564003 | 25.954605 |
+
+| Metric | Parent | Control | Absolute |
+|---|---:|---:|---:|
+| Training MAE, mHa | 6.334350 | 3.719098 | 1.822823 |
+| Training PBEx wins | 5/7 | 6/7 | 6/7 |
+| Training MAE reduction vsPBEx | 6.619319x | 11.273993x | 23.002277x |
+| Validation MAE, mHa | 14.550356 | 12.458565 | 16.438792 |
+| Validation PBEx wins | 6/7 | 7/7 | 6/7 |
+| Validation MAE reduction vsPBEx | 2.959450x | 3.456342x | 2.619478x |
+| Combined descriptive MAE, mHa | 10.442353 | 8.088832 | 9.130807 |
+| Combined descriptive wins | 11/14 | 13/14 | 12/14 |
+
+The second table is actual radial SCF exchange error versus Fock on each
+method's OWN orbitals. This is a completed loss-normalization ablation,
+NOT energy-only versus energy+OEP. The latter remains pending in Section9.
+Both new arms used the same fresh Adam optimizer protocol; comparison to
+the older parent does not isolate learning rate from extra training steps.
+
+8.5 Complete radial14-atom independent-HF results
+
+w13.4v relative_control atalpha1, model/PBEx SCFs5980190, independent
+HF5994335. Correlation zero; closed-subshell PSP atoms. HF had its own SCFs.
+Matched133-point-per-element quadrature energies; refinement checks recorded
+separately. These are RADIAL, not3D results or predicted-alpha results.
+Source: experiments/w13v/w13.4v/RESULTS.md.
+
+| Set | Atom | Total PBEx error | Total model error | Exchange PBEx error | Exchange model error |
+|---|---|---:|---:|---:|---:|
+| Training | He | 20.811811 | 0.009255 | 36.214846 | 1.508225 |
+| Training | Ne | 72.048296 | 1.687404 | 123.529217 | 11.314548 |
+| Training | Mg | 102.253236 | 1.866551 | 110.801907 | 8.853188 |
+| Training | Zn | 2.681089 | 3.757583 | 109.637541 | 15.371907 |
+| Training | Kr | 31.453118 | 1.241190 | 43.654083 | 1.962479 |
+| Training | Cd | 11.221529 | 15.473427 | 84.476208 | 12.237667 |
+| Training | Hg | 56.095607 | 0.612918 | 13.575853 | 13.510624 |
+| Validation | Be | 42.445248 | 7.210731 | 40.520692 | 6.030682 |
+| Validation | Ar | 59.261914 | 10.207254 | 81.435566 | 9.201341 |
+| Validation | Ca | 70.985590 | 23.867390 | 75.266130 | 12.761517 |
+| Validation | Sr | 55.609638 | 19.211965 | 55.521867 | 6.336989 |
+| Validation | Pd | 18.527528 | 14.763720 | 122.331040 | 38.453309 |
+| Validation | Xe | 20.209485 | 13.812613 | 26.842971 | 10.260091 |
+| Validation | Ba | 33.002709 | 0.221058 | 27.322707 | 12.244308 |
+
+| Set | Atoms | Total MAE PBEx | Total MAE model | Improvement | Total wins |
+|---|---:|---:|---:|---:|---|
+| Training | 7 | 42.366384 | 3.521190 | 12.03x | 5/7 |
+| Development validation | 7 | 42.863159 | 12.756390 | 3.36x | 7/7 |
+| Combined | 14 | 42.614771 | 8.138790 | 5.24x | 12/14 (85.7%) |
+
+Total wins use the recorded>0.2mHa margin. Independent-HF exchange has
+14/14 nominal wins,13/14 with that margin; Hg's0.065229mHa advantage is
+not resolved under it. The often-quoted13/14 total count is incorrect:
+13/14 originally refers to OWN-orbital Fock exchange, while independent-HF
+total gives12/14. These are development cases, not blind tests.
+Radial runs used PBEx warm starts. Do not borrow3D minutes for this table;
+the historical model-only radial times exclude PBEx startup and audits.
+
+8.6 Configuration-alpha predictor selection
+
+w16.38v job7524895,456 accepted fits, no SCF in that regression job. Errors
+are dimensionless alpha MAE, not energy errors. Same seven calibrated TRAIN
+labels; normalization and fitting exclude the withheld atom in each fold.
+Source: PAPER.txt and w16.38v/provenance/audit_7524895.json.
+
+| Predictor | Training alpha MAE | Withheld-atom selection alpha MAE |
+|---|---:|---:|
+| Previous linear (w16.37v) | 0.463792749 | 0.466787068 |
+| Quadratic ridge | 0.229404406 | 0.715061595 |
+| Kernel ridge | 0.004396275 | 0.233165582 |
+| Extreme learning machine | 0.107410842 | 0.438210961 |
+| Neural network | 0.017607221 | 0.421055582 |
+
+Constantalpha1 control:0.465631761 for both columns. The selected kernel is
+g04,width0.5,strength0.001. Extreme learning machine uses fixed random hidden
+features and learned output weights. Its and the NN's reported predictions
+average the predefined three seeds, not the best seed. These folds selected
+hyperparameters: they are not independent validation. Withheld Cd/Hg alpha
+errors0.437511309/0.580823988 remain substantial. No causal SCF improvement
+follows solely from this predictor-error table.
+
+8.7 Complete requested3D predicted-alpha training/development results
+
+w16.39v array7526051, frozen HSMP20 parent and w16.38v g04 predictor.
+Cold starts in dev_SPARC; no preceding PBEx calculation to seed the model.
+Exchange only, pseudopotentials throughout. Errors are independent-HF total
+and exchange errors in mHa. Time is full SCF-process wall minutes, excluding
+build/preflight/audit/queue. PBEx times are HISTORICAL controls, not matched
+timing measurements. Source: experiments/w16v/w16.39v/RESULTS.md.
+
+TRAIN configurations used to learn the alpha predictor:
+
+| Atom | Predicted alpha | PBEx total error | Model total error | PBEx exchange error | Model exchange error | PBEx min | Model min |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| He | 0.993151 | 21.923236 | 0.008597 | 36.990609 | 1.556072 | 8.841 | 11.241 |
+| Ne | 0.999529 | 75.202758 | 0.329741 | 127.832321 | 16.382456 | 8.076 | 20.554 |
+| Mg | 1.224433 | 105.781897 | 0.387597 | 116.880333 | 7.028280 | 12.480 | 31.706 |
+| Zn | -0.361068 | 15.199871 | 0.221089 | 124.964273 | 136.110407 | 23.403 | 74.047 |
+| Kr | 1.042048 | 31.440622 | 0.019440 | 43.686908 | 0.454898 | 9.599 | 31.475 |
+| Cd | -0.406636 | 13.881371 | 0.059589 | 87.757197 | 100.944711 | 40.828 | 50.127 |
+| Hg | 0.792698 | 54.653687 | 0.638687 | 15.299991 | 30.121494 | 27.177 | 44.621 |
+| Mean error | | 45.440492 | 0.237820 | 79.058805 | 41.799760 | | |
+
+All seven improve total energy, four improve exchange; Zn/Cd/Hg exchange
+regressions remain. Previously calibrated TRAIN scalars gave total MAE
+0.108454mHa; predicted alpha gives0.237820mHa. These are not unseen atoms.
+Historical time ratios1.23-3.28 exceed2x for Ne/Mg/Zn/Kr. No uniform2x
+runtime claim or general speedup is established.
+
+Development-validation configurations, no validation-energy alpha fitting:
+
+| Atom | Predicted alpha | PBEx total error | Model total error | PBEx exchange error | Model exchange error | PBEx min | Model min | Outcome |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Be | 0.973602 | 43.152839 | 11.633467 | 40.030284 | 15.446210 | 7.346 | 19.585 | Accepted |
+| Ar | 1.135155 | -- | 3.864089 | -- | 0.308177 | -- | 13.183 | Accepted; PBEx rejected |
+| Ca | 1.150496 | -- | -- | -- | -- | -- | -- | Slurm launch failed; no SCF |
+| Sr | 0.819547 | -- | -- | -- | -- | -- | 45.097 | Accepted; matching HF absent |
+| Pd | -0.401357 | -- | -- | -- | -- | -- | 32.374 | Converged, boundary rejected |
+| Xe | 1.007035 | 20.167821 | 14.128773 | 26.802724 | 10.501246 | 4.387 | 19.610 | Accepted |
+| Ba | 0.842380 | -- | -- | -- | -- | -- | 46.630 | Accepted; matching HF absent |
+
+Original batch:13 actual SCFs,12 accepted endpoints, including5/7 DEV.
+Only Be/Xe have accepted model/HF/PBEx comparison pairs; both improve total
+and exchange. This is2/2 comparable cases, not7/7 validation wins. Be and Xe
+total improvements are3.71x and1.43x; historical runtime ratios2.67x/4.47x.
+Ar is HF-scored but has no accepted PBEx control. Ca failed before SCF;
+Ca/Sr/Ba lack accepted independent-HF references due to earlier timeouts.
+Pd converged but failed the boundary gate; the follow-up below does not
+retroactively rewrite that row. All seven DEV atoms have prior development
+history; no independent blind-test conclusion is supported.
+
+8.8 Numerical stability, matched runtime and limited calibration examples
+
+(a) Matched runtime-only optimization: w16.19v job6964722.
+Two reversed-order rounds, same Ne8-electron PSP/grid/allocation, cold SCFs.
+All10 runs accepted; unchanged model coefficients andalpha1. Errors are
+independent-HF mHa. Full-process times include initialization/output.
+Source: experiments/w16v/w16.19v/RESULTS.md.
+
+| Method | Full SCF Seconds, Round0 / Round1 | Median Minutes | Iterations, Round0 / Round1 | Exchange Error (mHa) | Total-Energy Error (mHa) |
+|---|---:|---:|---:|---:|---:|
+| PBEx control | 486.328 / 488.666 | 8.125 | 39 / 39 | 127.832321 | 75.202758 |
+| HSMP20 original | 1300.974 / 1275.437 | 21.470 | 88 / 87 | 16.326839 | 0.367315 |
+| HSMP20 optimized4 | 1118.072 / 1129.086 | 18.726 | 89 / 94 | 16.326839 | 0.367315 |
+| HSMP6 original | 557.098 / 553.353 | 9.254 | 32 / 32 | 49.202092 | 18.462423 |
+| HSMP6 optimized4 | 480.310 / 483.254 | 8.030 | 32 / 32 | 49.202092 | 18.462423 |
+
+optimized4 means four private FFT workers, not four descriptors. HSMP20
+time improved12.78%; HSMP6 improved13.23% with endpoint parity. One TRAIN
+atom and two repeats are not a broad speed guarantee. See Section4.4.2 for
+the separate earlier Ne smooth-embedding convergence and derivative tests.
+
+(b) Pd box diagnostic: w16.40v job7645703, same frozen predictedalpha
+-0.40135671343150614.54bohr box,h=.375,145^3,18explicit electrons/13states,
+zero correlation. Both methods cold-started from matching initial orbitals.
+Energies below are Ha, NOT errors versus HF. Source: w16.40v/RESULTS.md.
+
+| Method | Total energy (Ha) | Exchange energy (Ha) | SCF iterations | Residual | Runtime (min) | Boundary density | Accepted |
+|---|---:|---:|---:|---:|---:|---:|---|
+| PBEx | -124.92386533 | -11.579809864756 | 35 | 4.756e-10 | 21.9714 | 3.757724e-14 | Yes |
+| HSMP20 predicted alpha | -124.93387190 | -11.562801726176 | 84 | 4.971e-10 | 67.7923 | 8.810579e-14 | Yes |
+
+Boundary maximum, in electrons/bohr^3 over the3.375bohr face band, passes
+1e-12 for both. Full-process runtime ratio3.085476 is a matched measurement.
+Total54-minus48bohr changes are zero at printed1e-8Ha precision, not exact
+zero; exchange changes are+4.967564e-7/+2.448992e-7mHa forPBEx/model.
+The box resolves rejection, not functional accuracy. No accepted54bohr HF
+reference exists; HF errors remain null. Do not substitute48bohr HF.
+
+(c) Limited HSMP6 TRAIN calibration example: Kr,w16.34v job7483552.
+Independent-HF errors in mHa; same-allocation cold3D PSP runs. The retained
+main model is still HSMP20, not an atom-by-atom choice between6 and20.
+Source: PAPER.txt and experiments/w16v/w16.34v/RESULTS.md.
+
+| Method | Alpha | Total error (mHa) | Exchange error (mHa) | SCF seconds | SCF minutes | Iterations |
+|---|---:|---:|---:|---:|---:|---:|
+| PBEx | 0 | 31.440622 | 43.686908 | 729.873564 | 12.164559 | 24 |
+| HSMP6 | 1.053963166676081 | 0.005892 | 20.619627 | 730.939058 | 12.182318 | 21 |
+
+This alpha was calibrated on Kr, not predicted for an unseen atom. Runtime
+is essentially tied in this pair, not a demonstrated speedup. Small fitted
+total gaps do not certify mesh-converged or density accuracy.
+
+8.9 Descriptor alternative: HSMP versus SIMPLE
+
+w14.8v frozen fit6628936, jobs6630493/6631219. Actual radial SCF, PBEx warm
+starts, full live descriptor derivatives. Error is own-orbital Fock exchange
+error in mHa, NOT independent-HF total. All7DEV cases completed; only4/7
+TRAIN cases did, giving11/14 accepted calculations. Three missing TRAIN
+results are startup portability failures, not demonstrated nonconvergence.
+Source: experiments/w14v/w14.8v/RESULTS.md.
+
+| Partition | Atom | PBEx error | HSMP w13.4v error | SIMPLE w14.8v error | Beats PBEx | Beats HSMP |
+|---|---|---:|---:|---:|---|---|
+| Validation | Be | 40.710551 | 4.400343 | 32.186068 | Yes | No |
+| Validation | Ar | 55.861626 | 9.983849 | 4.797704 | Yes | Yes |
+| Validation | Ca | 68.932094 | 17.873930 | 19.882061 | Yes | No |
+| Validation | Sr | 53.876531 | 13.229729 | 15.868967 | Yes | No |
+| Validation | Pd | 35.287312 | 21.070077 | 59.905512 | No | No |
+| Validation | Xe | 16.352823 | 15.381929 | 10.777294 | Yes | Yes |
+| Validation | Ba | 30.406456 | 5.270098 | 3.811917 | Yes | Yes |
+
+Validation MAE:PBEx43.061056,HSMP12.458565,SIMPLE21.032789mHa. SIMPLE wins
+againstPBEx on6/7 andHSMP on3/7, but has worse aggregate error thanHSMP.
+No SIMPLE speed advantage was established. This ranks the tested fitted
+models, not every possible model using either descriptor family.
+
+8.10 Limits common to these working results
+
+The broad measured benchmark is closed-shell/closed-subshell PSP atoms.
+No open-/half-shell success, broad independent blind3D success, or rSCANx
+comparison is claimed. Report planned-set completion as well as valid-pair
+accuracy. Neither the current fixed-grid near-zero TRAIN gaps nor the
+boundary threshold establish continuum-limit physical accuracy. New full
+model ablations and missing reference calculations remain pending below.
+
+9. EXPERIMENTS THE PAPER NEEDS AND THE CLAIM EACH TESTS
+
+9.1 Contribution-to-evidence map
+
+User requirement: each main contribution must connect its equation and
+motivation to an applicable experiment, result and conclusion. Include an
+ablation when claiming an ingredient improves performance. An ablation is
+a controlled comparison that changes one ingredient. Do not invent a new
+job when a mathematical property or existing audited evidence suffices.
+
+Statuses below describe PAPER EVIDENCE, not permission to run anything.
+EXISTING = identified recorded result; PARTIAL = evidence with scope limits;
+NEEDED = controlled evidence still required for the specified stronger claim.
+
+C1. Explicit wavelet equation with near-zero integrated training error.
+Equation: Section3.3,4320 fixed basis functions and exported amplitudes.
+Experiment/evidence EXISTING: w16.15v fit6936171 and independent scorer6936674
+reproduce the exported equation's TRAIN energy/response predictions; energy
+MAE0.00007934mHa. Report full point coverage, coefficient count and nonzero
+response error. Include development errors without changing the main claim.
+Applicable ablation EXISTING: ridge6937444 and term-count6939723 comparisons
+show fit/error/cost changes when regularization or dictionary size changes.
+These are useful supporting tests, not required to prove the formula exists.
+No fresh wavelet SCF or NN comparison is needed solely to substantiate this
+explicit-equation fitting result. A claim of superiority over neural models
+would require a separately matched comparison; it is not assumed here.
+Paper output: equation plus coefficient artifact and TRAIN/DEV error table;
+label saved-density results, not final SCF energies. Links: Section11/E5.
+
+C2. Selection of direct-HSMP embedded Pade for atomic deployment.
+Experiment/evidence PARTIAL: w16.2v's matched six-component projection test,
+w16.2v radial SCFs, and w16.3v centered-projection follow-up. The historical
+HSMP20 baseline has different training history; preserve that caveat.
+Ablation NEEDED only for a strict causal projection claim: fit direct-HSMP
+and wavelet-derived projections at the same retained dimension, same Pade/
+embedding architecture, loss and comparable TRAIN-only selection budget.
+Use the same saved-state and SCF evaluation protocols. For a narrower
+"best retained tested model" statement, reuse the qualified existing table.
+Paper output: paired input/term-count/energy/response/time comparison, with
+early positive wavelet results retained in the research narrative. E4/E5.
+
+C3. Pade stability construction and observed convergence.
+Analytical evidence EXISTING: Q=1+R^2>=1, bounded coefficient shifts and
+alpha-scaled outer correction. These properties follow from the formula;
+no deliberately failing SCF is needed to prove absence of real poles.
+Experimental evidence EXISTING/PARTIAL: w13.5v fixed-density tail probes and
+original/smoothed Ne convergence; full-energy derivative tests; w16.19v
+runtime/endpoint parity; w16.40v box sensitivity. See Section4.4.2.
+Applicable ablations NEEDED for broader causal stability claims: isolate
+smooth embedding weighting, outer saturation or coefficient bounds, one at
+a time. First inspect fixed TRAIN density perturbations, finite values,
+potential magnitudes and full-energy finite differences. A changed energy
+requires its own consistent derivative; never just clip the potential.
+Only numerically acceptable variants proceed to separately budgeted SCFs
+on a predeclared representative subset, with identical solver settings.
+Removing a safeguard from frozen weights tests operational sensitivity;
+retraining both variants tests whether that safeguard helps learned models.
+Label those two questions separately. Do not remove all safeguards together
+and attribute the outcome to one of them. No such new runs approved here.
+Paper output: mechanism/equation/property/evidence/limitation table, plus
+residual histories and tail-potential diagnostics where already available.
+
+C4. Density-conditioned embedding for every numerator coefficient.
+Equation: (p_j+embedding_shift_j[n])*phi_j(u), Section4.3.
+Evidence PARTIAL: implemented full derivatives and successful parent runs
+establish that this model works in tested cases, not the isolated gain.
+Ablation NEEDED for the gain claim: independently train fixed-coefficient
+and density-conditioned Pade on the same atoms, descriptors, energy/OEP
+loss and selection protocol. Keep alpha=1 for the primary isolation test.
+Report parameter counts and all TRAIN/DEV energy, response and SCF metrics.
+Do not switch embeddings off after training and call it an unembedded fit.
+A separate capacity control is needed only if attributing the improvement
+to density information rather than the combined information/capacity change.
+Paper output: per-term embedding on/off comparison and complete derivatives.
+Audit any historical comparable ablations before authorizing replacements. E4.
+
+C5. Physics-informed energy plus OEP-response supervision.
+Equation: mean_A[L_E(A)+0.01*L_v(A)], Section4.5.
+Evidence PARTIAL: recorded joint-fit metrics and derivative checks; these
+do not alone isolate the benefit of adding the response target.
+Ablation NEEDED: matched fits with OEP weight0 and0.01, same architecture,
+data, normalization, embedding policy and comparable optimization budgets.
+Both MUST use the full derivative of their own energy for SCF; otherwise
+the comparison confounds supervision with implementation inconsistency.
+Primary comparison at alpha=1. Record energy error, projected-response error,
+independent potential diagnostics, convergence, iterations and total error.
+Potential accuracy and derivative correctness are different measurements.
+Use declared seeds/initialization pairs and TRAIN-only model selection.
+Paper output: joint-loss ablation table and representative SCF histories. E3.
+
+C6. Configuration embedding and learned alpha weights.
+Equations: k(config)*beta followed by bounded alpha, Section4.6.
+Evidence EXISTING/PARTIAL: w16.38v predictor comparison, w16.39v full requested
+predicted-alpha run and w16.40v Pd diagnostic. TRAIN success is not a proof
+that configuration conditioning improves every unseen atom.
+Ablation NEEDED: alpha=1; one shared scalar calibrated using TRAIN only;
+and configuration-predicted alpha. Freeze the parent and all SCF settings.
+Report calibrated TRAIN targets separately as diagnostics, never use an
+atom-specific reference-tuned alpha as a supposed held-out prediction.
+Reuse accepted historical arms only when model/grid/reference/protocol match;
+missing matched arms remain pending, not interpolated energy estimates.
+Optional feature ablation: logZ/logNv versus richer PSP/shell metadata, after
+defining new untouched tests. This is research to improve transfer, not
+required to describe the current predictor or permission to refit it now.
+Paper output: all-atom alpha/total/exchange/convergence/time table and the
+three-arm comparison. Predictor selection folds are not blind validation. E2.
+
+C7. Practical, reliable self-consistent atom functional.
+Evidence PARTIAL: radial14-atom results and the accepted3D results in Section8.
+Needed: missing HF/control coverage, Ca execution replacement, genuinely
+untouched testing after model selection, and open/half-shell evidence for
+the requested broad scope. Additional baselines and numerical/runtime
+checks are described in E1/E6/E8. No change of scope is implicit here.
+Paper output: complete per-atom table, planned-set completion, valid-pair
+accuracy, signed total-error analysis and matched timing. All exclusions
+and numerical uncertainty stay visible. This is validation, not an ablation.
+
+9.2 Common controls and economical ordering
+
+- First audit/reuse existing reports; mark what is already supported. Do not
+  repeat jobs solely because the paper now has a new section heading.
+- Define claims/splits/selection and numerical tolerances before new work.
+  Use the same PSP, occupation, reference, density data and energy convention.
+- For projection, embedding and loss ablations, alpha=1 isolates the parent.
+  An optional second calibrated comparison must train a separate predictor
+  on each variant's TRAIN calibration labels under a matched budget. Reusing
+  the original parent's alpha targets or retuning validation atoms confounds
+  the architecture comparison. No calibration cost is authorized here.
+- Proceed from formula/serialization checks to saved-state/derivative tests,
+  then a predeclared SCF subset, then broader testing if warranted. Numerical
+  safety screening must not select cases for favorable validation accuracy.
+  Keep all attempts and predeclared failure criteria, including failed fits.
+- Prioritize complete main-model reference coverage and the alpha ablation.
+  Per-term embedding and OEP-loss ablations are essential for their causal
+  benefit claims. Existing wavelet evidence can support the explicit-equation
+  result without launching another wavelet search.
+- Pure mathematical properties need derivation; measured accuracy/runtime
+  improvements need experiments. A full factorial of every safeguard is not
+  necessary unless claiming their interactions or independent benefits.
+- Parent-coefficient retraining was previously declined for cost. Listing
+  embedding/loss ablations here records PAPER NEEDS, not a reversal of that
+  decision. Any refit or SCF needs explicit scope and compute-budget approval.
+
+9.3 Experiment specifications referenced by the map
+
+E1. Main frozen-model transfer benchmark (highest priority).
+Question: does one predicted-alpha model beat PBEx beyond fitting atoms?
+Complete accepted HF/control coverage and all requested3D atom runs.
+After any further tuning, define untouched test configurations separately
+from the current development set. Report every planned case and failure.
+Do not select a different parent or alpha from reference data per test atom.
+
+E2. Calibration ablation (highest priority).
+Compare alpha=1, one TRAIN-fitted global scalar, and predicted alpha from
+TRAIN metadata. Parent and numerical protocol unchanged. Per-atom TRAIN
+calibrated values are a diagnostic reference, not a deployable test oracle.
+Report total/exchange errors, alpha error, iterations and runtime.
+This is essential to separate learned exchange improvements from calibration.
+
+E3. Energy-only versus energy+OEP-response training.
+Retrain matched architectures under both losses, with training-only selection.
+Report integrated energy, projected response, useful independent derivative
+diagnostics and actual SCF behavior. Historical success alone does not isolate
+the causal value of derivative supervision. No new refit authorized here.
+
+E4. Coefficient embeddings and descriptor dimension.
+Compare retrained embedded/unembedded forms; distinguish switching embeddings
+off after fitting from an independently trained unembedded control.
+Compare HSMP6/HSMP20 with matched protocol; disclose different term counts.
+Run capacity controls if claiming the information, not extra parameters,
+causes the gain. State density embeddings and metadata alpha separately.
+
+E5. Explicit wavelet equation, fitting accuracy and model comparisons.
+Show the near-zero integrated fit, equation and coefficient artifact as a
+main result. Include validation and response metrics without turning the
+generic fitting/generalization distinction into the claimed contribution.
+Direct HSMP vs wavelet-learned projection; Pade vs direct wavelet vs neural
+energy model; HSMP vs SIMPLE descriptors. Match inputs, supervision,
+baseline, safeguards and tuning budget where claiming controlled superiority.
+Use archived results first; label unmatched historical comparisons exploratory.
+Do not rerun every architecture merely to fill a section.
+
+E6. Numerical reliability and performance.
+Verify full energy/derivative agreement, spherical radial-to3D consistency,
+box and mesh stability, cold-start convergence and PSP/occupation matching.
+Keep boundary maximum<=1e-12 as currently required; it is not an error bound.
+Freeze alpha during grid tests; retuning at each grid would hide numerical
+sensitivity. Tiny TRAIN total errors may be smaller than reference uncertainty.
+Measure matched end-to-end time, per-iteration cost, iterations and overhead;
+repeat representative timings before claiming reproducible speed ratios.
+
+E7. Total-versus-exchange error mechanism.
+Evaluate the signed decomposition in Section5 and density/orbital diagnostics
+on representative successes and regressions. Test whether small total gaps
+reflect good exchange and orbitals, cancellation, or calibration sensitivity.
+Do not call a near-zero calibrated total gap universally accurate physics.
+
+E8. Coverage and physical scope.
+Open/half-shell spin-resolved PSP atoms remain advisor requirements, not
+current results. Audit reference availability and occupations before choosing
+new atoms. Half-filled shells are a subset of open shells, not a third theory.
+Include LDA exchange and rSCAN exchange-only when technically supported.
+Do not mix correlation-containing baselines into an exchange-only ranking.
+Test spin, scaling and global-embedding fragment behavior before claiming
+those properties. A full shell-inclusive paper needs this evidence; a
+closed-shell first paper would require explicit agreement on narrower scope.
+
+Historical target: >=85% atom wins, >=3x aggregate improvement, preferably7x.
+Because the primary target changed from exchange to total energy, agree and
+freeze the final quantitative criterion before new tests. Do not silently
+reuse the old exchange criterion as an accomplished total-energy result.
+Report valid-pair accuracy AND planned-set completion; missing references
+are not zeros or automatic model losses, and failed SCFs are not omitted.
+
+10. FIGURES AND TABLES
+
+Figure1: original wavelet-learning -> projection/distillation -> Pade route,
+         contrasted with the retained direct-HSMP route. Show per-term density
+         conditioning and configuration-alpha as two distinct inputs.
+Figure2: TRAIN/DEV/untouched-test total errors, with exchange in a second panel.
+Figure3: total-error improvement versus matched runtime ratio, all failures noted.
+Figure4: alpha transfer and its TRAIN-only selection errors; no hidden retuning.
+Figure5: signed functional/orbital error decomposition for selected atoms.
+Figure6: wavelet near-zero TRAIN fit versus development error, regularized
+         wavelet and HSMP20 on the same saved states. Logarithmic error axis;
+         label integrated errors and response errors separately, not as SCF.
+         Pair with the explicit basis equation and exported coefficients;
+         the near-zero fit is the main wavelet result, not a generic warning.
+
+Table1: atom split, shell/spin, PSP identity, explicit electrons and reference.
+Table2: model inputs, parameter counts, actual losses and deployment differences.
+Table3: ALL atom results: alpha, total error, exchange error, runtime, iterations,
+        acceptance and missing-reference status for model and baselines.
+Table4: ablations with their controlled variables and tuning budgets.
+        Include statuses from Section9.1: existing, partial or needed; do not
+        put proposed experiments into the results column as completed work.
+Table5: wavelet/Pade hypothesis tests, recording data/metric/protocol changes
+        so early positive wavelet results and later direct-HSMP gains coexist.
+Table6: stability mechanisms, exact equations/bounds, motivating failure,
+        evidence path and limits; include the Ne smooth-embedding result.
+
+Every result needs model/predictor hashes, run/report/audit paths, units,
+reference definition and timing scope. Show calibrated and predicted results
+separately. Model numerical acceptance is not evidence of an accuracy win.
+
+11. SOURCE MAP AND LITERATURE POSITIONING
+
+Local sources reviewed for this draft:
+- ../documents/WaveletDftFramework_Gx.md: October2025 enhancement-factor
+  wavelets followed by compact Pade distillation, and intended constraints.
+- ../documents/wdft.md and ../documents/wavelet_dft_report.md: amplitude and
+  neural routes, projection PCA, distillation rationale and early results.
+- ../documents/architecture_3_embeddings.tex: optional pooled density context,
+  not evidence that its proposed full architecture was the deployed model.
+- documents/research_history_2026-10-28/model_dossiers.tex, N1-N3:
+  early experiments, their metric definitions and contrary-to-current ranking.
+- experiments/w16v/w16.2v/RESULTS.md and w16.3v/RESULTS.md: atomic projection
+  comparisons, saved-state vs radial/3D SCF metrics, training-budget caveats.
+- REQUIREMENTS.md; EXPERIMENT_PROPOSAL.txt; PAPER_HANDOFF.md; SUMMARY.txt.
+- documents/w13.4v_atom_functional_paper.tex, especially descriptor, embedding,
+  energy and joint-loss sections. It describes the radial parent; later
+  deployment and alpha equations must not be attributed to that old snapshot.
+- experiments/w13v/w13.5v/build_candidate.py: smooth global embedding.
+- experiments/w13v/w13.5v/RESULTS.md: original/smooth Ne test, fixed-density
+  tail diagnostics and later mixing/inner-solver outcomes; date every result.
+- experiments/w16v/w16.19v/runtime_adapter.py: optimized runtime lineage.
+- experiments/w16v/w16.19v/RESULTS.md: repeated Ne runtime/endpoint parity.
+- experiments/w16v/w16.20v/alpha_adapter.py: constant-alpha energy wrapper;
+  later pinned policy builds extend allowed values without changing its math.
+- experiments/w16v/w16.38v/provenance/kernel_candidate.json: frozen predictor.
+- experiments/w16v/w16.38v/models.py and w16.37v/fit.py: kernel matrix solve,
+  transformed alpha targets, regularization normalization and bounded output.
+- experiments/w16v/w16.39v/RESULTS.md and provenance/completed_20261208/.
+- experiments/w16v/w16.40v/RESULTS.md and provenance/completed_20261208/.
+- ATOM_PAPER.md and experiments/w16v/w16.15v/RESULTS.md: wavelet evidence.
+- experiments/w16v/w16.15v/fixed_wavelet.py: actual frozen-basis formula.
+- experiments/w16v/w16.15v/provenance/saved_score_6936674/report.json:
+  independent score for the near-zero fit; ridge_6937444/report.json under
+  the same provenance directory supplies the regularization comparison.
+- experiments/w14v/w14.8v/RESULTS.md: SIMPLE comparison source for expansion.
+
+Related primary literature, consulted for positioning, not numerical ranking:
+- Daubechies, Ten Lectures on Wavelets, SIAM (1992).
+  https://doi.org/10.1137/1.9781611970104
+  Background for localization, scales and wavelet representation; this does
+  not establish completeness or generalization of our finite dictionary.
+- Bystrom and Kozinsky, CIDER: An Expressive, Nonlocal Feature Set for
+  Machine Learning Density Functionals with Exact Constraints (2022).
+  https://arxiv.org/abs/2109.02788
+  Prior nonlocal descriptors and constrained learned exchange mean we must
+  distinguish our representation/supervision/calibration rather than claim
+  nonlocal learned exchange itself as new.
+- Bystrom and Kozinsky, Nonlocal machine-learned exchange functional for
+  molecules and solids, Phys. Rev. B110,075130 (2024).
+  https://doi.org/10.1103/PhysRevB.110.075130
+  Provides precedent for deployment, feature comparisons and cost/accuracy
+  evidence. Its different tasks and models are not head-to-head results here.
+- Li et al., Kohn-Sham Equations as Regularizer, PRL126,036401 (2021).
+  https://doi.org/10.1103/PhysRevLett.126.036401
+  Demonstrates physics-in-training benefits in its setting; our current
+  derivative supervision plus scalar SCF calibration is NOT the same as
+  differentiating an entire SCF trajectory during parent training.
+
+12. DECISIONS TO DISCUSS, NOT ASSUME
+
+- Central claim: compact derivative-consistent exchange plus configuration
+  calibration, or a broader universal-functional claim requiring more work?
+- Full open/half-shell scope before submission, or explicitly approved
+  closed-shell first paper? Current requirements remain unchanged meanwhile.
+- Which final test configurations can remain genuinely untouched after the
+  extensive development on the current14 atoms?
+- Which ablations are essential to the claimed contribution versus supplement?
+- Agree numerical uncertainty, win/improvement targets and timing policy
+  before spending compute, not after seeing the test results.
+
+13. WORKING VERSION LEDGER AND PUBLICATION CHECKLIST
+
+13.1 Model identities: a new experiment version is not always a new model
+
+| Working identity | Role | What changed | Evidence used here |
+|---|---|---|---|
+| w13.4v/relative_control | Retained HSMP20 parent | Joint energy/OEP continuation; fixed Pade and term-network parameters | Radial 7/7 results and parent losses |
+| w13.5v | 3D functional adaptation | Smooth global-embedding density weights; same learned parameters | Ne tail and convergence diagnostics |
+| w16.19v | Runtime optimization | FFT/workspace reuse; same energy and potential within parity checks | Repeated Ne timing |
+| w16.15v | Separate explicit wavelet experiment | Fixed 4320-atom dictionary; coefficient-only ridge fit | Near-zero integrated TRAIN fit and regularization |
+| w16.2v / w16.3v | Representation alternatives | HSMP6, wavelet20 uncentered/centered projection, embedded Pade | Projection and SCF comparisons |
+| w14.8v | Separate descriptor alternative | SIMPLE rather than HSMP inputs | Radial descriptor comparison |
+| w16.38v/g04 | Frozen alpha predictor | Kernel representation of logZ/logNv; seven learned coefficients | Predictor selection and exported alphas |
+| w16.39v | Evaluation, not a refit | Run frozen HSMP20 plus predicted alpha on requested 7/7 atoms | Complete attempt/status table |
+| w16.40v | Geometry diagnostic, not a refit | Larger Pd box at fixed spacing/model/alpha | Boundary acceptance and matched timing |
+
+The main CURRENT 3D method is the w13.4v parameter artifact with the
+documented smooth/optimized runtime and w16.38v/g04 alpha. Do not label
+w16.40v a newly trained functional. The radial alpha1 parent table is a
+different protocol, not a second evaluation of the predicted-alpha model.
+
+13.2 Atomic configurations used by the current predictor
+
+Z is atomic number; Nv is the explicit-electron count from the ACTUAL PSP,
+including any semicore electrons it retains. Nv is not always the chemical
+valence count, and these are not counts of occupied spatial orbitals.
+Source: w16.38v/provenance/kernel_candidate.json. Its psp_sha256 field pins
+each PSP; final supplementary data must retain those identities as well as
+occupation and relativistic conventions. All current cases have closed
+shells/subshells; no success on open or half-filled shells is implied.
+
+| Partition | Atom | Z | Nv |
+|---|---|---:|---:|
+| train | He | 2 | 2 |
+| train | Ne | 10 | 8 |
+| train | Mg | 12 | 10 |
+| train | Zn | 30 | 20 |
+| train | Kr | 36 | 8 |
+| train | Cd | 48 | 20 |
+| train | Hg | 80 | 20 |
+| development | Be | 4 | 4 |
+| development | Ar | 18 | 8 |
+| development | Ca | 20 | 10 |
+| development | Sr | 38 | 10 |
+| development | Pd | 46 | 18 |
+| development | Xe | 54 | 8 |
+| development | Ba | 56 | 10 |
+
+13.3 Frozen artifact ledger
+
+Paths are relative to this repository. SHA256 is a content checksum, not
+a git commit ID. A branch HEAD alone does not identify uncommitted producer
+code; retain each experiment's frozen source/input manifests and audits.
+
+Parent coefficients and networks:
+  functional_expressions/w13.4v/model.json
+  SHA256 c9ada2c2777652dab34275d62f3ffe0c77f8691412adcb97e64413390e85f859
+
+Explicit near-zero-TRAIN wavelet and independent saved-state scoring:
+  experiments/w16v/w16.15v/provenance/saved_score_6936674/energy_oep.json
+  SHA256 185f9bed7c20cebd7070ba9168f1fc9881d3f06df6f3b7f20dfaa629de02fde6
+  experiments/w16v/w16.15v/provenance/saved_score_6936674/report.json
+  SHA256 c480e2f5138080acee9bd296ba8ea3f7dde5c42fad347317c1f26c28ab098e3b
+
+Frozen configuration-alpha predictor:
+  experiments/w16v/w16.38v/provenance/kernel_candidate.json
+  SHA256 912ed05e3936756d3af787d48b8a56c1218072290e0b07f9996d5e991979a891
+
+Full requested 3D predicted-alpha evaluation:
+  experiments/w16v/w16.39v/provenance/completed_20261208/summary.json
+  SHA256 fa227202611a27d45cdf1af197d359d6baf9b58110fc1e8f888e95d95a8fada6
+
+Larger-box Pd evaluation:
+  experiments/w16v/w16.40v/provenance/completed_20261208/summary.json
+  SHA256 a0e2033fc7f2e1f530f6a85e5af5475048d7372e9748094347c98f8ae987c405
+
+The corresponding RESULTS.md files provide report/audit/source manifests,
+SCF input settings, reference geometry and per-atom outputs. Section11 and
+ATOM_PAPER.md retain the other experiment paths. These are evidence links,
+not instructions to rerun a completed job.
+
+13.4 Before converting this dossier into publication text
+
+- Keep main-model equations, two embedding levels and the complete derivative
+  together. Define every symbol and state which coefficients are trained,
+  which quantities update during SCF and which stay fixed.
+- Keep the explicit wavelet formula and near-zero integrated fit in the main
+  paper, accompanied by response/validation scope and coefficient export.
+- Use Section9 to decide which benefit claims have controlled evidence.
+  Loss-normalization evidence is not an OEP-on/off ablation. Do not claim
+  isolated embedding/alpha/safeguard benefits before the matched comparison.
+- Complete or explicitly limit coverage: missing 3D references/controls,
+  untouched tests, open/half-shell PSPs, LDAx and rSCANx where supported.
+  Record failed/incomplete attempts as well as accepted accuracy pairs.
+- State uncertainty from reference, mesh and box convergence before giving
+  physical significance to tiny calibrated TRAIN energy differences.
+- Report total and exchange errors together. Present runtime with hardware,
+  grid, initialization, measurement scope and matched/historical distinction.
+- Replace internal versions in polished prose with descriptive method names,
+  but preserve the version-to-artifact mapping and source/test files in the
+  reproducibility supplement. Do not discard negative results or provenance.
+- Rebuild tables from archived sources and run tests/test_final_paper.py
+  after edits. These checks validate documentation consistency, not a new
+  fit, independent scientific audit or SCF validation.
+
+No experiment, coefficient retraining, alpha fit, reference calculation or
+commit was launched to write this dossier. model-rnd remains checkpointed.

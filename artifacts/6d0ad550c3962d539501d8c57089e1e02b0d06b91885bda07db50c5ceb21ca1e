@@ -1,0 +1,156 @@
+"""Publication figures from archived JSON; generates identical PDF/PNG/LaTeX vectors."""
+import json,math,os
+from pathlib import Path
+os.environ.setdefault('MPLCONFIGDIR','/tmp/paper_publication_mpl')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+
+ROOT=Path(__file__).resolve().parent
+D=json.loads((ROOT/'plot_data.json').read_text())
+COLORS={'ink':'#222C38','blue':'#2166AC','orange':'#B35B16','teal':'#167D8D','gray':'#737B84','grid':'#DCE2E8','light':'#F3F6F8'}
+
+def escape(s):
+    if '$' in s: return s
+    return s.replace('&',r'\&').replace('_',r'\_').replace('%',r'\%').replace('é',r"\'e")
+
+class Canvas:
+    def __init__(self,h):
+        self.h=h
+        self.fig=plt.figure(figsize=(7.1,7.1*h/500))
+        self.ax=self.fig.add_axes([0,0,1,1]);self.ax.set_xlim(0,500);self.ax.set_ylim(0,h);self.ax.axis('off')
+        self.tex=[r'\begingroup\setlength{\unitlength}{1bp}\normalfont',r'\begin{picture}(500,'+str(h)+')']
+    def text(self,x,y,s,anchor='c',size=8,color='ink',bold=False):
+        size=max(size,8)
+        self.ax.text(x,y,s,ha={'c':'center','l':'left','r':'right'}[anchor],va='center',fontsize=size,color=COLORS[color],weight='bold' if bold else 'normal')
+        t=escape(s)
+        texsize=min(size,10)
+        if size>10:t=r'\scalebox{'+str(size/10)+'}{'+t+'}'
+        self.tex.append(rf'\put({x:.2f},{y:.2f}){{\makebox(0,0)[{anchor}]{{\pc{{{color}}}{{\fontsize{{{texsize}}}{{{texsize+1}}}\selectfont '+t+'}}}')
+    def rect(self,x,y,w,h,color='blue',fill=True,lw=.5):
+        self.ax.add_patch(Rectangle((x,y),w,h,facecolor=COLORS[color] if fill else 'none',edgecolor=COLORS[color],linewidth=lw,zorder=2))
+        command=rf'\rule{{{w:.2f}bp}}{{{h:.2f}bp}}' if fill else rf'\linethickness{{{lw}bp}}\framebox({w:.2f},{h:.2f}){{}}'
+        self.tex.append(rf'\put({x:.2f},{y:.2f}){{\pc{{{color}}}{{{command}}}}}')
+    def line(self,x1,y1,x2,y2,color='grid',lw=.35):
+        assert x1==x2 or y1==y2
+        self.ax.plot([x1,x2],[y1,y2],color=COLORS[color],lw=lw,zorder=1)
+        self.rect(min(x1,x2),min(y1,y2),abs(x2-x1) or lw,abs(y2-y1) or lw,color,True,lw=0)
+    def point(self,x,y,color='blue',fill=True,size=4):
+        self.rect(x-size/2,y-size/2,size,size,color,fill,lw=.7)
+    def save(self,name):
+        for ext in ['png','pdf']:
+            self.fig.savefig(ROOT/(name+'.'+ext),dpi=220,facecolor='white')
+        plt.close(self.fig)
+        (ROOT/(name+'_inline.tex')).write_text('\n'.join(self.tex+[r'\end{picture}\endgroup'])+'\n')
+
+def log_axis(c,left,right,bottom,top,lo,hi,ticks):
+    f=lambda v:bottom+math.log(v/lo)/math.log(hi/lo)*(top-bottom)
+    for v in ticks:
+        c.line(left,f(v),right,f(v))
+        power=round(math.log10(v))
+        label=str(v) if .01<=v<=100 else '$10^{'+str(power)+'}$'
+        c.text(left-7,f(v),label,'r',7.5)
+    c.line(left,bottom,right,bottom,'ink',.55)
+    return f
+
+# Figure 1: every drawn arrow has a mathematical role, with no wavelet runtime stage.
+c=Canvas(223)
+for x,y,w,h in [(8,110,90,45),(130,110,105,45),(270,110,95,45),(398,110,94,45),(130,178,105,33),(270,178,95,33),(270,30,95,40),(398,30,94,40),(8,17,218,53)]:
+    c.rect(x,y,w,h,'light');c.rect(x,y,w,h,'grid',False)
+c.text(53,139,'Density $n$',size=10,bold=True);c.text(53,123,'updates in SCF',size=8)
+c.text(182,139,'HSMP moments',size=9,bold=True);c.text(182,123,'frozen PCA; $u_i$',size=8)
+c.text(317,139,'Bounded Padé',size=9,bold=True);c.text(317,123,'$P(u_i,z)/[1+R(u_i)^2]$',size=7)
+c.text(445,139,'Integrated energy',size=8.5,bold=True);c.text(445,123,'$E_x[n;c]$',size=10)
+for x in [114,252,382]: c.text(x,133,r'$\rightarrow$',size=17,color='blue')
+c.text(182,198,'Density statistics $z[n]$',size=8.5,bold=True);c.text(182,185,'updated each iteration',size=7)
+c.text(317,198,'Term coefficients',size=8.5,bold=True);c.text(317,185,r'$p_j+0.25\tanh\ell_j(z)$',size=7.5)
+c.text(252,194,r'$\rightarrow$',size=17,color='blue');c.text(317,165,r'$\downarrow$',size=16,color='blue')
+c.line(53,155,53,194,'blue');c.line(53,194,124,194,'blue')
+c.text(317,57,'Configuration $(Z,N_v)$',size=8,bold=True);c.text(317,42,r'kernel predictor: fixed $\alpha$',size=7)
+c.text(317,90,r'$\uparrow$',size=16,color='orange')
+c.text(445,57,'Full density derivative',size=8,bold=True);c.text(445,42,r'$v_{x,i}=w_i^{-1}\partial E_x/\partial n_i$',size=7.5)
+c.text(445,90,r'$\downarrow$',size=16,color='blue')
+c.text(117,56,'Separate explicit wavelet representation',size=8.5,bold=True)
+c.text(117,39,'4,320 fixed basis terms + fitted amplitudes',size=8)
+c.text(117,24,'evaluated on saved reference states',size=7.5,color='gray')
+c.text(250,5,'Density conditioning changes term coefficients; configuration conditioning scales the correction.',size=7.5)
+c.save('fig01_architecture')
+
+# Figure 2: finite explicit representation and the response objective.
+c=Canvas(290)
+labels=['Wavelet','Wavelet','Source NN','HSMP20','PBEx']
+xx=[82,173,264,355,446]
+for panel,metric,bottom,top,lo,hi,ticks in [('(a) Integrated exchange MAE (mHa)', 'abs_exchange_error_mha',170,260,1e-5,1000,[1e-4,.01,1,100]),
+ ('(b) Projected response error (mHa)', 'response_error_mha',45,123,.1,1000,[.1,1,10,100])]:
+    c.text(42,top+15,panel,'l',9,bold=True);y=log_axis(c,42,490,bottom,top,lo,hi,ticks)
+    for i,row in enumerate(D['fixed']):
+        c.point(xx[i]-4,y(row['train_'+metric]),'blue');c.point(xx[i]+4,y(row['validation_'+metric]),'orange',False)
+    for x,label in zip(xx,labels):c.text(x,bottom-12,label,size=8)
+    c.text(xx[0],bottom-24,r'$\lambda=10^{-8}$',size=7.5);c.text(xx[1],bottom-24,r'$\lambda=0.01$',size=7.5)
+c.point(330,281,'blue');c.text(338,281,'TRAIN','l',7.5)
+c.point(402,281,'orange',False);c.text(410,281,'Development','l',7.5)
+c.text(250,6,'Saved densities; seven atoms per partition; logarithmic error scales',size=8,color='gray')
+c.save('fig02_wavelet')
+
+def atomic_figure(rows,name,title,is3d=False):
+    c=Canvas(319);left,right=42,492;xp=lambda i:left+(i+.5)*(right-left)/14
+    c.point(280,308,'gray',False);c.text(288,308,'PBEx','l',8)
+    c.point(355,308,'blue');c.text(363,308,'HSMP20'+(' + predicted alpha' if is3d else ', alpha = 1'),'l',8)
+    c.text(42,308,title,'l',9,bold=True)
+    for metric,bottom,top,lo,hi,ticks in [('total',183,265,.003,300,[.01,.1,1,10,100]),('exchange',48,130,.1 if is3d else .7,300,[.1,1,10,100] if is3d else [1,10,100])]:
+        c.text(left,top+17,(' (a)' if metric=='total' else ' (b)')+' Absolute '+metric+'-energy error (mHa)','l',9)
+        yp=log_axis(c,left,right,bottom,top,lo,hi,ticks)
+        c.line((left+right)/2,bottom,(left+right)/2,top,'gray',.55)
+        c.text(xp(3),top+4,'TRAIN',size=7.5);c.text(xp(10),top+4,'Development',size=7.5)
+        for i,r in enumerate(rows):
+            if is3d:
+                a=(r.get('pbex_errors_mha') or {}).get(metric+'_energy_Ha')
+                b=(r.get('errors_mha') or {}).get(metric+'_energy_Ha') if r['accepted'] else None
+            else:a,b=r['pbe_'+metric],r['model_'+metric]
+            if a is not None:c.point(xp(i)-3,yp(a),'gray',False)
+            if b is not None:c.point(xp(i)+3,yp(b),'blue')
+            if a is None and b is None:c.text(xp(i),bottom+8,'n/a',size=6.5,color='gray')
+            c.text(xp(i),bottom-12,r['atom'],size=8)
+    c.text(267,13,'Independent-HF references; each method at its own self-consistent state',size=8,color='gray')
+    c.save(name)
+atomic_figure(D['radial'],'fig03_radial','Radial parent benchmark')
+atomic_figure(D['three'],'fig04_three_dimensional','3D frozen predictor',True)
+
+# Figure 5: selected predictor, with folds explicitly labeled selection.
+c=Canvas(280)
+c.text(42,262,'(a) Predicted correction amplitudes','l',9,bold=True)
+left,right,bottom,top=42,490,155,242
+yy=lambda v:bottom+(v+1)/3*(top-bottom)
+for t in [-1,0,1,2]:c.line(left,yy(t),right,yy(t));c.text(left-7,yy(t),str(t),'r',8)
+for i,r in enumerate(D['configurations']):
+    x=left+(i+.5)*(right-left)/14;c.point(x,yy(r['predicted_alpha']),'blue' if r['partition']=='train' else 'orange',r['partition']=='train');c.text(x,143,r['symbol'],size=8)
+c.line(266,bottom,266,top,'gray');c.text(148,234,'TRAIN',size=7.5);c.text(378,234,'Development',size=7.5)
+c.text(42,117,'(b) Alpha-prediction MAE (dimensionless)','l',9,bold=True)
+yp=log_axis(c,42,490,34,96,.002,1,[.01,.1,1])
+for i,row in enumerate(D['predictor_table'][1:]):
+    x=83+i*90;c.point(x-4,yp(float(row[1])),'blue');c.point(x+4,yp(float(row[2])),'orange',False)
+    c.text(x,21,['Linear','Quadratic','Kernel','ELM','Neural'][i],size=8)
+c.point(197,4,'blue');c.text(205,4,'TRAIN fit','l',7.5);c.point(295,4,'orange',False);c.text(303,4,'Withheld-TRAIN selection','l',7.5)
+c.save('fig05_alpha')
+
+# Figure 6: only matched timing protocols; every individual repeat is visible.
+c=Canvas(224)
+c.text(135,207,'(a) Ne: repeated runtime comparison',size=9,bold=True)
+c.text(390,207,'(b) Pd: larger-box comparison',size=9,bold=True)
+for left,right,maxv in [(110,263,25),(366,490,80)]:
+    for t in ([0,10,20] if maxv==25 else [0,20,40,60,80]):
+        x=left+t/maxv*(right-left);c.line(x,45,x,190);c.text(x,34,str(t),size=8)
+    c.line(left,45,right,45,'ink',.5);c.text((left+right)/2,17,'Full SCF-process time (min)',size=8)
+for i,row in enumerate(D['runtime_table'][1:]):
+    y=175-i*27;vals=[float(x.strip())/60 for x in row[1].split('/')]
+    label=['PBEx','HSMP20 original','HSMP20 optimized','HSMP6 original','HSMP6 optimized'][i]
+    c.text(103,y,label,'r',7.5)
+    color='gray' if i==0 else 'blue' if i in (1,2) else 'teal'
+    for shift,v in zip([-2.5,2.5],vals):c.point(110+v/25*153,y+shift,color,True,3.7)
+for label,value,y,color in [('PBEx',21.9714,161,'gray'),('HSMP20',67.7923,112,'blue')]:
+    c.text(359,y,label,'r',7.5);c.rect(366,y-6,value/80*124,12,color)
+c.text(427,67,'3.09 times PBEx',size=8,color='blue')
+c.text(250,2,'Ne: two measurements per setting. Pd: one matched measurement per method.',size=7.5,color='gray')
+c.save('fig06_runtime')
+print('Generated six publication figures in PDF, PNG, and self-contained LaTeX vector form.')

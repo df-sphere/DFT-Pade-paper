@@ -1,0 +1,114 @@
+"""Extract archived manuscript evidence; no fitting, model evaluation, or SCF."""
+import csv
+import hashlib
+import json
+import math
+from pathlib import Path
+from statistics import mean
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+RESEARCH = ROOT.parent / 'wdft_rdbdm'
+dossier = (ROOT / 'FINAL_PAPER.txt').read_text()
+sources = {}
+
+def read(name, pin=None, export=None):
+    path = RESEARCH / name
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if pin:
+        assert digest == pin, name
+    sources[name] = {'path': str(path.resolve()), 'sha256': digest, 'bytes': len(raw)}
+    if export:
+        (HERE / export).write_bytes(raw)
+    return json.loads(raw)
+
+def tables(section, following):
+    text = dossier.split(section, 1)[1].split(following, 1)[0]
+    result, current = [], []
+    for line in text.splitlines() + ['']:
+        if line.startswith('|'):
+            cells = [v.strip() for v in line.strip('|').split('|')]
+            if not all(set(v) <= set('-: ') for v in cells):
+                current.append(cells)
+        elif current:
+            result.append(current)
+            current = []
+    return result
+
+parent = read('functional_expressions/w13.4v/model.json',
+    'c9ada2c2777652dab34275d62f3ffe0c77f8691412adcb97e64413390e85f859', 'hsmp20_parent.json')
+wavelet = read('experiments/w16v/w16.15v/provenance/saved_score_6936674/energy_oep.json',
+    '185f9bed7c20cebd7070ba9168f1fc9881d3f06df6f3b7f20dfaa629de02fde6', 'wavelet_coefficients.json')
+score = read('experiments/w16v/w16.15v/provenance/saved_score_6936674/report.json',
+    'c480e2f5138080acee9bd296ba8ea3f7dde5c42fad347317c1f26c28ab098e3b')
+ridge = read('experiments/w16v/w16.15v/provenance/ridge_6937444/report.json')
+radial_report = read('documents/results_paper/source_reports/S3.json',
+    'c0e9506def84718811653e944da377674783eefd26601c5e334938e6b091269e')
+predictor = read('experiments/w16v/w16.38v/provenance/kernel_candidate.json',
+    '912ed05e3936756d3af787d48b8a56c1218072290e0b07f9996d5e991979a891', 'alpha_predictor.json')
+alpha_audit = read('experiments/w16v/w16.38v/provenance/audit_7524895.json')
+assert alpha_audit['passed'] and alpha_audit['accepted_fits'] == 456
+three = read('experiments/w16v/w16.39v/provenance/completed_20261208/summary.json',
+    'fa227202611a27d45cdf1af197d359d6baf9b58110fc1e8f888e95d95a8fada6', 'three_dimensional_summary.json')
+pd = read('experiments/w16v/w16.40v/provenance/completed_20261208/summary.json',
+    'a0e2033fc7f2e1f530f6a85e5af5475048d7372e9748094347c98f8ae987c405', 'pd_box_summary.json')
+assert three['exchange_only'] and three['cold_start'] and not three['blind_validation']
+assert pd['audit_passed'] and not pd['full_domain_convergence_certified']
+
+radial = []
+for case in radial_report['cases']:
+    assert case['passed'] and case['reference_checks']['passed']
+    hf = next(h for h in case['hf'] if h['order'] == 133)
+    row = dict(atom=case['label'].split('_')[0], partition=case['partition'])
+    for method in ('pbe', 'model'):
+        for metric, field in [('total', 'total_energy_hartree'), ('exchange', 'exchange_hartree')]:
+            value = 1000 * abs(case['endpoints'][method][field] - hf[field])
+            assert math.isclose(value, case['endpoints'][method][metric + '_abs_error_mha'], abs_tol=1e-8)
+            row[method + '_' + metric] = value
+    radial.append(row)
+
+fixed = []
+for name, report, key in [('Wavelet, ridge 1e-8', score, 'energy_oep'),
+                         ('Wavelet, ridge 0.01', ridge, 'selected_ridge'),
+                         ('Source neural model', score, 'source_nn'),
+                         ('HSMP20', score, 'hsmp20'), ('PBEx', score, 'pbex')]:
+    row = {'model': name}
+    for split in ('train', 'validation'):
+        rr = [r for r in report['scores'][key]['rows'] if r['partition'] == split]
+        assert len(rr) == 7
+        for r in rr:
+            assert math.isclose(r['abs_exchange_error_mha'], 1000 * abs(r['exchange_hartree'] - r['reference_exchange_hartree']), abs_tol=1e-8)
+        for metric in ('abs_exchange_error_mha', 'response_error_mha'):
+            row[split + '_' + metric] = mean(r[metric] for r in rr)
+    fixed.append(row)
+
+for row in three['rows']:
+    if row['reference_eligible'] and row['accepted']:
+        for field in ('total_energy_Ha', 'exchange_energy_Ha'):
+            value = 1000 * abs(row['energies'][field] - row['reference'][field])
+            assert math.isclose(value, row['errors_mha'][field], abs_tol=1e-8)
+    predicted = next(p['predicted_alpha'] for p in predictor['predictions'] if p['symbol'] == row['atom'])
+    assert row['predicted_alpha'] == predicted
+assert three['metrics']['train']['accepted'] == 7
+assert three['metrics']['validation']['comparable_pbex'] == 2
+
+data = {'fixed': fixed, 'radial': radial, 'three': three['rows'], 'three_metrics': three['metrics'],
+        'configurations': predictor['predictions'], 'pd': pd,
+        'projection_table': tables('8.3 Direct versus', '8.4 Completed')[0],
+        'normalization_tables': tables('8.4 Completed', '8.5 Complete'),
+        'predictor_table': tables('8.6 Configuration', '8.7 Complete')[0],
+        'runtime_table': tables('8.8 Numerical', '8.9 Descriptor')[0],
+        'simple_table': tables('8.9 Descriptor', '8.10 Limits')[0]}
+for name, rows in [('fixed_density', fixed), ('radial', radial)]:
+    with (HERE / (name + '.csv')).open('w', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
+for name, tab in [('projection', data['projection_table']), ('predictor_selection', data['predictor_table']),
+                  ('runtime', data['runtime_table']), ('simple', data['simple_table'])]:
+    with (HERE / (name + '.csv')).open('w', newline='') as f:
+        csv.writer(f).writerows(tab)
+(HERE / 'plot_data.json').write_text(json.dumps(data, indent=2) + '\n')
+(HERE / 'provenance.json').write_text(json.dumps({'dossier_sha256': hashlib.sha256((ROOT / 'FINAL_PAPER.txt').read_bytes()).hexdigest(),
+    'scope': 'Archived results through 2026-12-08; no scientific runs performed for this manuscript.',
+    'sources': sources}, indent=2) + '\n')
+print('Verified archived data: 14 radial rows, 14 planned 3D cases, 5 fixed-density models; predictor and model hashes match.')

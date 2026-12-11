@@ -1,0 +1,54 @@
+Publication manuscript evidence -- 11 December 2026
+
+Primary scientific source: ../FINAL_PAPER.txt, dated 8 December 2026.
+All numerical results are archived observations. No model fitting, SCF,
+HF reference generation, or scientific parameter optimization was run for
+this revision. The parent, wavelet, predictor, and principal evaluation
+summaries are checked against the dossier's SHA-256 pins.
+
+Rebuild figures:
+  python -B publication_assets/make_figures.py
+Requires Python 3, Matplotlib, and plot_data.json beside the script.
+Outputs six PDF/PNG figures plus inline LaTeX vectors. The inline figures
+use core picture primitives and driver-native color to work with the
+Papertrail cached compiler. The plotted data and labels match the standalone
+figures; typography follows the manuscript's TeX fonts.
+
+Rebuild the single-file manuscript after generating the figures:
+  python -B publication_assets/build_manuscript.py
+Requires the template, results.tex, discussion.tex, appendix.tex,
+bibliography.tex, plot_data.json, and six inline figure files beside it.
+It writes ../paper_draft.tex. REVTeX 4.2, booktabs, graphicx, and hyperref
+are required for compilation. All figures are embedded; external image
+files are not needed by the Papertrail compiler.
+
+Re-extract source data (requires the existing sibling wdft_rdbdm archive):
+  python -B publication_assets/extract_data.py
+This checks source hashes, reads recorded JSON, recomputes arithmetic errors
+from archived energies, and extracts contextual tables from FINAL_PAPER.txt.
+It does not call any scientific model or solver. Plot generation and manuscript
+assembly work independently from the archived data inputs bundled here.
+
+Scientific distinctions retained:
+- Fixed wavelet: 4,320 amplitudes, saved states, seven TRAIN/seven DEV atoms.
+- Radial HSMP20 parent: alpha=1, original h(n)=n, PBEx warm starts, 14 atoms.
+- 3D: smoothed global embedding, fixed configuration-predicted alpha, cold
+  starts; all 14 planned configurations are reported, including exclusions.
+- Only Be and Xe have complete accepted DEV model/HF/PBEx comparison pairs
+  in the original 3D batch. The later Pd box test has no matching HF reference.
+- Runtime chart: matched repeated Ne alpha=1 and matched single Pd pair.
+  Historical PBEx times in the 14-case ledger are not matched speed evidence.
+- SIMPLE errors are own-orbital Fock exchange, not independent-HF total error.
+- Development sets and predictor-selection folds are not independent blind tests.
+
+Exported equations and artifacts:
+  wavelet_coefficients.json -- fixed transform, basis, and fitted amplitudes
+  hsmp20_parent.json -- retained Padé and coefficient-network parameters
+  alpha_predictor.json -- full-precision kernel predictor and PSP hashes
+  three_dimensional_summary.json -- 14-case frozen-predictor attempt ledger
+  pd_box_summary.json -- separate accepted 54-bohr-box diagnostic
+  provenance.json -- original paths and full checksums
+
+Authorship/affiliations and a public archival identifier remain to be supplied.
+The manuscript identifies the remaining scientific comparisons explicitly;
+publication-style writing does not imply those experiments are complete.

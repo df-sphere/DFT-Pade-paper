@@ -1,0 +1,6 @@
+Model,Train Ex MAE (mHa),Validation Ex MAE (mHa),Train response norm (Ha),Validation response norm (Ha),Validation potential MAE (Ha)
+PBEx,43.877694,42.195123,0.040175,0.030524,0.718796
+HSMP20 w13.4v coefficients/w13.5v runtime,3.590820,14.757718,0.005198,0.022564,0.254307
+Wavelet6 w16.0v continued6,8.957370,33.837513,0.025820,0.033245,0.723460
+HSMP6 w16.2v,9.609656,27.262029,0.026314,0.031941,0.738412
+Wavelet20 w16.2v,6.886590,28.827543,0.019782,0.054063,0.670396

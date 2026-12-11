@@ -1,0 +1,938 @@
+{
+  "version": "w16.39v",
+  "array_job_id": "7526051",
+  "exchange_only": true,
+  "cold_start": true,
+  "model": "frozen HSMP20 with density embeddings",
+  "alpha": "frozen w16.38v kernel g04 prediction, constant per atom",
+  "blind_validation": false,
+  "calibrated_fallback": false,
+  "matched_timing": false,
+  "new_scf_during_audit": 0,
+  "process_counts": {
+    "build": 6,
+    "policy": 12,
+    "toy": 34,
+    "fixed": 58,
+    "scf": 13
+  },
+  "rows": [
+    {
+      "atom": "He",
+      "partition": "train",
+      "predicted_alpha": 0.9931509441784994,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -1.0019185151550967,
+        "total_energy_Ha": -2.8570806374
+      },
+      "errors_mha": {
+        "total_energy_Ha": 0.008597194826265309,
+        "exchange_energy_Ha": 1.556071877112153
+      },
+      "pbex_errors_mha": {
+        "total_energy_Ha": 21.923235894826476,
+        "exchange_energy_Ha": 36.99060934159271
+      },
+      "pbex_energies": {
+        "total_energy_Ha": -2.8351659987,
+        "exchange_energy_Ha": -0.9664839776906161
+      },
+      "model_minutes": 11.240699926802579,
+      "pbex_minutes": 8.840953087081045,
+      "better_than_pbex": {
+        "exchange_energy_Ha": true,
+        "total_energy_Ha": true
+      },
+      "reference": {
+        "version": "w16.21v",
+        "atom": "He",
+        "atomic_number": 2,
+        "valence_electrons": 2,
+        "states": 8,
+        "box_bohr": 36,
+        "grid": [
+          97,
+          97,
+          97
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -2.8570892345948264,
+        "exchange_energy_Ha": -1.0034745870322088,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -1.9497698256514294e-17,
+        "charge": 1.9999999999996647,
+        "hf_xc_calls": 146,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -1.0176134407087403,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "cold_start": true,
+        "manifest_sha256": "7f3dda6c8ed48f94f5d8b1f3409a71548d1a34deb907d82cae93be6fc51e75ea",
+        "psp_sha256": "e03a6283eb822dcb173b94d20f67373de3205c2421df4db03ff35ad7507ff745"
+      },
+      "reference_eligible": true,
+      "pbex_status": "audited accepted",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/00_He.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/00_He/report.json",
+      "outcome": "accepted",
+      "iterations": 54,
+      "residual": 4.449e-10,
+      "historical_runtime_ratio": 1.2714353097550302
+    },
+    {
+      "atom": "Ne",
+      "partition": "train",
+      "predicted_alpha": 0.999529311095003,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -5.381760420945415,
+        "total_energy_Ha": -32.682585729
+      },
+      "errors_mha": {
+        "total_energy_Ha": 0.3297405901463435,
+        "exchange_energy_Ha": 16.382456107444376
+      },
+      "pbex_errors_mha": {
+        "total_energy_Ha": 75.20275840985846,
+        "exchange_energy_Ha": 127.83232126678357
+      },
+      "pbex_energies": {
+        "total_energy_Ha": -32.60705323,
+        "exchange_energy_Ha": -5.270310555786076
+      },
+      "model_minutes": 20.554309049233172,
+      "pbex_minutes": 8.076101428200491,
+      "better_than_pbex": {
+        "exchange_energy_Ha": true,
+        "total_energy_Ha": true
+      },
+      "reference": {
+        "grid": [
+          97,
+          97,
+          97
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -32.68225598840986,
+        "exchange_energy_Ha": -5.39814287705286,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -2.1652449330203117e-17,
+        "charge": 7.999999999999064,
+        "hf_xc_calls": 149,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -5.619162352070882,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "density_sha256": "12e3855c5465225bf3a42810e3879eb4677e3d48db046a236e5b6b12b6652382"
+      },
+      "reference_eligible": true,
+      "pbex_status": "audited accepted",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/01_Ne.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/01_Ne/report.json",
+      "outcome": "accepted",
+      "iterations": 100,
+      "residual": 8.281e-10,
+      "historical_runtime_ratio": 2.545078121166324
+    },
+    {
+      "atom": "Mg",
+      "partition": "train",
+      "predicted_alpha": 1.224432754132942,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -6.874039718777755,
+        "total_energy_Ha": -55.672293317
+      },
+      "errors_mha": {
+        "total_energy_Ha": 0.38759684235856184,
+        "exchange_energy_Ha": 7.0282802152839
+      },
+      "pbex_errors_mha": {
+        "total_energy_Ha": 105.78189684235895,
+        "exchange_energy_Ha": 116.88033343735071
+      },
+      "pbex_energies": {
+        "total_energy_Ha": -55.566899017,
+        "exchange_energy_Ha": -6.750131105125121
+      },
+      "model_minutes": 31.706294387221956,
+      "pbex_minutes": 12.48004139685072,
+      "better_than_pbex": {
+        "exchange_energy_Ha": true,
+        "total_energy_Ha": true
+      },
+      "reference": {
+        "version": "w16.21v",
+        "atom": "Mg",
+        "atomic_number": 12,
+        "valence_electrons": 10,
+        "states": 9,
+        "box_bohr": 54,
+        "grid": [
+          145,
+          145,
+          145
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -55.672680913842356,
+        "exchange_energy_Ha": -6.867011438562471,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -1.149532875062764e-16,
+        "charge": 9.9999999999801,
+        "hf_xc_calls": 224,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -7.171808311559946,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "cold_start": true,
+        "manifest_sha256": "7f3dda6c8ed48f94f5d8b1f3409a71548d1a34deb907d82cae93be6fc51e75ea",
+        "psp_sha256": "2dd03882fc5512fe2a77a5b9c6da033cf3dd5162873f93ffee30dbedd7fa2365"
+      },
+      "reference_eligible": true,
+      "pbex_status": "audited accepted",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/02_Mg.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/02_Mg/report.json",
+      "outcome": "accepted",
+      "iterations": 58,
+      "residual": 6.026e-10,
+      "historical_runtime_ratio": 2.540560033336339
+    },
+    {
+      "atom": "Zn",
+      "partition": "train",
+      "predicted_alpha": -0.3610678688625697,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -16.48077550947462,
+        "total_energy_Ha": -193.50517582
+      },
+      "errors_mha": {
+        "total_energy_Ha": 0.2210894545271458,
+        "exchange_energy_Ha": 136.11040706080502
+      },
+      "pbex_errors_mha": {
+        "total_energy_Ha": 15.199870545473004,
+        "exchange_energy_Ha": 124.9642725286293
+      },
+      "pbex_energies": {
+        "total_energy_Ha": -193.48975486,
+        "exchange_energy_Ha": -16.491921644006794
+      },
+      "model_minutes": 74.04703301034557,
+      "pbex_minutes": 23.403032999349914,
+      "better_than_pbex": {
+        "exchange_energy_Ha": false,
+        "total_energy_Ha": true
+      },
+      "reference": {
+        "version": "w16.21v",
+        "atom": "Zn",
+        "atomic_number": 30,
+        "valence_electrons": 20,
+        "states": 14,
+        "box_bohr": 48,
+        "grid": [
+          129,
+          129,
+          129
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -193.50495473054548,
+        "exchange_energy_Ha": -16.616885916535423,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -5.748353538567853e-16,
+        "charge": 19.999999999965546,
+        "hf_xc_calls": 253,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -18.014007210034368,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "cold_start": true,
+        "manifest_sha256": "7f3dda6c8ed48f94f5d8b1f3409a71548d1a34deb907d82cae93be6fc51e75ea",
+        "psp_sha256": "ce384cbb5102dfbe695ae7174e31efeb4ca448751b4ac931ebd0b376189e9f61"
+      },
+      "reference_eligible": true,
+      "pbex_status": "audited accepted",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/03_Zn.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/03_Zn/report.json",
+      "outcome": "accepted",
+      "iterations": 69,
+      "residual": 6.41e-10,
+      "historical_runtime_ratio": 3.1639930180161877
+    },
+    {
+      "atom": "Kr",
+      "partition": "train",
+      "predicted_alpha": 1.0420478221034792,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -2.9039824579868774,
+        "total_energy_Ha": -17.884394431
+      },
+      "errors_mha": {
+        "total_energy_Ha": 0.019440129996439737,
+        "exchange_energy_Ha": 0.4548983781731408
+      },
+      "pbex_errors_mha": {
+        "total_energy_Ha": 31.440622129995432,
+        "exchange_energy_Ha": 43.68690778477635
+      },
+      "pbex_energies": {
+        "total_energy_Ha": -17.852973249,
+        "exchange_energy_Ha": -2.860750448580274
+      },
+      "model_minutes": 31.47452703214561,
+      "pbex_minutes": 9.599327189250229,
+      "better_than_pbex": {
+        "exchange_energy_Ha": true,
+        "total_energy_Ha": true
+      },
+      "reference": {
+        "version": "w16.21v",
+        "atom": "Kr",
+        "atomic_number": 36,
+        "valence_electrons": 8,
+        "states": 8,
+        "box_bohr": 42,
+        "grid": [
+          113,
+          113,
+          113
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -17.884413871129997,
+        "exchange_energy_Ha": -2.9044373563650505,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -1.174192941518772e-16,
+        "charge": 7.99999999999857,
+        "hf_xc_calls": 162,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -3.4637126745039253,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "cold_start": true,
+        "manifest_sha256": "7f3dda6c8ed48f94f5d8b1f3409a71548d1a34deb907d82cae93be6fc51e75ea",
+        "psp_sha256": "5d3574910f792ad93a3f371c2e3bf4c14d7c01ea6c7a847f25cfafa411d0d8c9"
+      },
+      "reference_eligible": true,
+      "pbex_status": "audited accepted",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/04_Kr.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/04_Kr/report.json",
+      "outcome": "accepted",
+      "iterations": 122,
+      "residual": 7.088e-10,
+      "historical_runtime_ratio": 3.2788263606007972
+    },
+    {
+      "atom": "Cd",
+      "partition": "train",
+      "predicted_alpha": -0.406635865786768,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -13.488893578924678,
+        "total_energy_Ha": -159.9368181
+      },
+      "errors_mha": {
+        "total_energy_Ha": 0.059589448312635795,
+        "exchange_energy_Ha": 100.94471099089475
+      },
+      "pbex_errors_mha": {
+        "total_energy_Ha": 13.881370551700911,
+        "exchange_energy_Ha": 87.7571967811761
+      },
+      "pbex_energies": {
+        "total_energy_Ha": -159.92287714,
+        "exchange_energy_Ha": -13.502081093134397
+      },
+      "model_minutes": 50.12742634015158,
+      "pbex_minutes": 40.82812902258399,
+      "better_than_pbex": {
+        "exchange_energy_Ha": false,
+        "total_energy_Ha": true
+      },
+      "reference": {
+        "version": "w16.21v",
+        "atom": "Cd",
+        "atomic_number": 48,
+        "valence_electrons": 20,
+        "states": 14,
+        "box_bohr": 54,
+        "grid": [
+          145,
+          145,
+          145
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -159.9367585105517,
+        "exchange_energy_Ha": -13.589838289915573,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -4.4147263969390976e-16,
+        "charge": 19.99999999995869,
+        "hf_xc_calls": 240,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -15.38658990463182,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "cold_start": true,
+        "manifest_sha256": "7f3dda6c8ed48f94f5d8b1f3409a71548d1a34deb907d82cae93be6fc51e75ea",
+        "psp_sha256": "e4b4e841dbdbff8b5de28b090bd7bfe8952bafb74b9eca1b759ee02cbf94a604"
+      },
+      "reference_eligible": true,
+      "pbex_status": "audited accepted",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/05_Cd.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/05_Cd/report.json",
+      "outcome": "accepted",
+      "iterations": 73,
+      "residual": 3.186e-10,
+      "historical_runtime_ratio": 1.2277669229570551
+    },
+    {
+      "atom": "Hg",
+      "partition": "train",
+      "predicted_alpha": 0.7926976249781592,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -12.397617906984067,
+        "total_energy_Ha": -150.25141892
+      },
+      "errors_mha": {
+        "total_energy_Ha": 0.6386869747245782,
+        "exchange_energy_Ha": 30.12149437550171
+      },
+      "pbex_errors_mha": {
+        "total_energy_Ha": 54.6536869747456,
+        "exchange_energy_Ha": 15.29999051279951
+      },
+      "pbex_energies": {
+        "total_energy_Ha": -150.30543392,
+        "exchange_energy_Ha": -12.412439410846769
+      },
+      "model_minutes": 44.62064043744467,
+      "pbex_minutes": 27.17721184376472,
+      "better_than_pbex": {
+        "exchange_energy_Ha": false,
+        "total_energy_Ha": true
+      },
+      "reference": {
+        "version": "w16.21v",
+        "atom": "Hg",
+        "atomic_number": 80,
+        "valence_electrons": 20,
+        "states": 14,
+        "box_bohr": 48,
+        "grid": [
+          129,
+          129,
+          129
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -150.25078023302527,
+        "exchange_energy_Ha": -12.427739401359569,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -4.242761723759895e-16,
+        "charge": 19.99999999997565,
+        "hf_xc_calls": 223,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -15.213145794258653,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "cold_start": true,
+        "manifest_sha256": "7f3dda6c8ed48f94f5d8b1f3409a71548d1a34deb907d82cae93be6fc51e75ea",
+        "psp_sha256": "2aec0dcb8e069877c6a43f3100d71ae6bc7a727878aa06848d035ff28fde5b2b"
+      },
+      "reference_eligible": true,
+      "pbex_status": "audited accepted",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/06_Hg.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/06_Hg/report.json",
+      "outcome": "accepted",
+      "iterations": 51,
+      "residual": 9.951e-10,
+      "historical_runtime_ratio": 1.6418402555036935
+    },
+    {
+      "atom": "Be",
+      "partition": "validation",
+      "predicted_alpha": 0.9736016056566221,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -1.906474353323361,
+        "total_energy_Ha": -13.271355138
+      },
+      "errors_mha": {
+        "total_energy_Ha": 11.633467264964281,
+        "exchange_energy_Ha": 15.446209722596027
+      },
+      "pbex_errors_mha": {
+        "exchange_energy_Ha": 40.03028430936473,
+        "total_energy_Ha": 43.15283926496427
+      },
+      "pbex_energies": {
+        "exchange_energy_Ha": -1.8818902787365923,
+        "total_energy_Ha": -13.239835766
+      },
+      "model_minutes": 19.584960292465986,
+      "pbex_minutes": 7.345596707686005,
+      "better_than_pbex": {
+        "total_energy_Ha": true,
+        "exchange_energy_Ha": true
+      },
+      "reference": {
+        "version": "w16.21v",
+        "atom": "Be",
+        "atomic_number": 4,
+        "valence_electrons": 4,
+        "states": 8,
+        "box_bohr": 48,
+        "grid": [
+          129,
+          129,
+          129
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -13.282988605264965,
+        "exchange_energy_Ha": -1.921920563045957,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -2.527601643528376e-17,
+        "charge": 3.9999999999963753,
+        "hf_xc_calls": 205,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -1.9912933458595223,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "cold_start": true,
+        "manifest_sha256": "7f3dda6c8ed48f94f5d8b1f3409a71548d1a34deb907d82cae93be6fc51e75ea",
+        "psp_sha256": "a4e89054d5d5c538576a11a97868e76dbe0ed29c7aff2ee5f83288f3ef4ca3c2"
+      },
+      "reference_eligible": true,
+      "pbex_status": "independently replayed accepted",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/07_Be.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/07_Be/report.json",
+      "outcome": "accepted",
+      "iterations": 47,
+      "residual": 6.052e-10,
+      "historical_runtime_ratio": 2.666217745383901
+    },
+    {
+      "atom": "Ar",
+      "partition": "validation",
+      "predicted_alpha": 1.13515524752148,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -3.377929775682618,
+        "total_energy_Ha": -20.720018696
+      },
+      "errors_mha": {
+        "total_energy_Ha": 3.86408897858459,
+        "exchange_energy_Ha": 0.30817717085573904
+      },
+      "pbex_errors_mha": null,
+      "pbex_energies": null,
+      "model_minutes": 13.183308369821559,
+      "pbex_minutes": null,
+      "better_than_pbex": null,
+      "reference": {
+        "version": "w16.21v",
+        "atom": "Ar",
+        "atomic_number": 18,
+        "valence_electrons": 8,
+        "states": 8,
+        "box_bohr": 36,
+        "grid": [
+          97,
+          97,
+          97
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -20.723882784978585,
+        "exchange_energy_Ha": -3.3776215985117624,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -6.803860937574517e-17,
+        "charge": 7.999999999996359,
+        "hf_xc_calls": 142,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -3.8221089650723488,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "cold_start": true,
+        "manifest_sha256": "7f3dda6c8ed48f94f5d8b1f3409a71548d1a34deb907d82cae93be6fc51e75ea",
+        "psp_sha256": "08826c7b586a1ced5c26deaa690ccf0db378183a29e423b00d0501c3a50ba8a7"
+      },
+      "reference_eligible": true,
+      "pbex_status": "rejected",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/08_Ar.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/08_Ar/report.json",
+      "outcome": "accepted",
+      "iterations": 140,
+      "residual": 4.158e-10
+    },
+    {
+      "atom": "Ca",
+      "partition": "validation",
+      "predicted_alpha": 1.1504957775576554,
+      "accepted": false,
+      "energies": null,
+      "errors_mha": null,
+      "pbex_errors_mha": null,
+      "pbex_energies": null,
+      "model_minutes": null,
+      "pbex_minutes": null,
+      "better_than_pbex": null,
+      "reference": null,
+      "reference_eligible": false,
+      "pbex_status": "missing",
+      "matched_timing": false,
+      "outcome": "slurm_launch_failure",
+      "reason": "allocation socket timeout before Python or SCF"
+    },
+    {
+      "atom": "Sr",
+      "partition": "validation",
+      "predicted_alpha": 0.8195474086175105,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -3.7882295707113363,
+        "total_energy_Ha": -30.121338674
+      },
+      "errors_mha": null,
+      "pbex_errors_mha": null,
+      "pbex_energies": null,
+      "model_minutes": 45.09689977653325,
+      "pbex_minutes": null,
+      "better_than_pbex": null,
+      "reference": null,
+      "reference_eligible": false,
+      "pbex_status": "missing",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/10_Sr.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/10_Sr/report.json",
+      "outcome": "accepted_no_hf_reference",
+      "iterations": 71,
+      "residual": 7.726e-10
+    },
+    {
+      "atom": "Pd",
+      "partition": "validation",
+      "predicted_alpha": -0.40135671343150614,
+      "accepted": false,
+      "energies": null,
+      "errors_mha": null,
+      "pbex_errors_mha": null,
+      "pbex_energies": null,
+      "model_minutes": 32.37400448635065,
+      "pbex_minutes": null,
+      "better_than_pbex": null,
+      "reference": {
+        "version": "w16.21v",
+        "atom": "Pd",
+        "atomic_number": 46,
+        "valence_electrons": 18,
+        "states": 13,
+        "box_bohr": 48,
+        "grid": [
+          129,
+          129,
+          129
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -124.90771821338522,
+        "exchange_energy_Ha": -11.70514808376823,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -5.270614545663644e-16,
+        "charge": 17.999999999991594,
+        "hf_xc_calls": 203,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -13.376106627323663,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "cold_start": true,
+        "manifest_sha256": "7f3dda6c8ed48f94f5d8b1f3409a71548d1a34deb907d82cae93be6fc51e75ea",
+        "psp_sha256": "f754e1e2d952fc38de399f2010a601c3123c7dc78a240500154b47d966f3c1f9"
+      },
+      "reference_eligible": true,
+      "pbex_status": "rejected",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/11_Pd.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/11_Pd/report.json",
+      "outcome": "converged_boundary_rejected",
+      "reason": "validation endpoint rejected: density/boundary gates failed",
+      "iterations": 83,
+      "residual": 8.391e-10,
+      "boundary": {
+        "artifact_gate": true,
+        "density_cube_sha256": "4470e3f14b213b8048d673c2ccc44f6309f9e9d25dc5d1cf3e5c2856e66b4a49",
+        "cube_charge": 18.000000000013642,
+        "cube_charge_error": 1.3642420526593924e-11,
+        "cube_edge_density": 2.687137970454709e-12,
+        "cube_face_density": 5.836280373166271e-15,
+        "cube_seed_gate": false
+      }
+    },
+    {
+      "atom": "Xe",
+      "partition": "validation",
+      "predicted_alpha": 1.0070346383142592,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -2.4386464614157237,
+        "total_energy_Ha": -14.994826959
+      },
+      "errors_mha": {
+        "total_energy_Ha": 14.12877322754369,
+        "exchange_energy_Ha": 10.501245724527486
+      },
+      "pbex_errors_mha": {
+        "exchange_energy_Ha": 26.80272408112394,
+        "total_energy_Ha": 20.16782077245516
+      },
+      "pbex_energies": {
+        "exchange_energy_Ha": -2.4013424916100723,
+        "total_energy_Ha": -14.960530365
+      },
+      "model_minutes": 19.610415391398906,
+      "pbex_minutes": 4.387053134300126,
+      "better_than_pbex": {
+        "total_energy_Ha": true,
+        "exchange_energy_Ha": true
+      },
+      "reference": {
+        "version": "w16.21v",
+        "atom": "Xe",
+        "atomic_number": 54,
+        "valence_electrons": 8,
+        "states": 8,
+        "box_bohr": 42,
+        "grid": [
+          113,
+          113,
+          113
+        ],
+        "spacing": [
+          0.375,
+          0.375,
+          0.375
+        ],
+        "total_energy_Ha": -14.980698185772455,
+        "exchange_energy_Ha": -2.4281452156911962,
+        "Ec_Ha": 0,
+        "semilocal_xc_Ha": 0,
+        "entropy_Ha": -7.479534724521411e-17,
+        "charge": 7.999999999993823,
+        "hf_xc_calls": 194,
+        "pbe_initial_parity": true,
+        "native_hf_semilocal_Ha": -3.0654982984757195,
+        "exx_fraction": 1,
+        "exx_method": "KRON",
+        "exx_acc": 1,
+        "ace_extra_states": 4,
+        "runtime_gate": true,
+        "cold_start": true,
+        "manifest_sha256": "7f3dda6c8ed48f94f5d8b1f3409a71548d1a34deb907d82cae93be6fc51e75ea",
+        "psp_sha256": "0d69a9d42f0f4cb1b896bc585cde22278962dd742bf8471bbba0663151534d8e"
+      },
+      "reference_eligible": true,
+      "pbex_status": "independently replayed accepted",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/12_Xe.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/12_Xe/report.json",
+      "outcome": "accepted",
+      "iterations": 101,
+      "residual": 3.233e-10,
+      "historical_runtime_ratio": 4.4700656206042035
+    },
+    {
+      "atom": "Ba",
+      "partition": "validation",
+      "predicted_alpha": 0.8423796929644412,
+      "accepted": true,
+      "energies": {
+        "exchange_energy_Ha": -3.1636047219694046,
+        "total_energy_Ha": -25.011435904
+      },
+      "errors_mha": null,
+      "pbex_errors_mha": null,
+      "pbex_energies": null,
+      "model_minutes": 46.629920589737594,
+      "pbex_minutes": null,
+      "better_than_pbex": null,
+      "reference": null,
+      "reference_eligible": false,
+      "pbex_status": "missing",
+      "matched_timing": false,
+      "audit_file": "experiments/w16v/w16.39v/provenance/completed_20261208/13_Ba.json",
+      "report_file": "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/13_Ba/report.json",
+      "outcome": "accepted_no_hf_reference",
+      "iterations": 68,
+      "residual": 9.196e-10
+    }
+  ],
+  "metrics": {
+    "train": {
+      "requested": 7,
+      "accepted": 7,
+      "hf_scored": 7,
+      "comparable_pbex": 7,
+      "model_mae_mha": {
+        "total_energy_Ha": 0.23782009069885288,
+        "exchange_energy_Ha": 41.799759857887864
+      },
+      "pair_model_mae_mha": {
+        "total_energy_Ha": 0.23782009069885288,
+        "exchange_energy_Ha": 41.799759857887864
+      },
+      "pair_pbex_mae_mha": {
+        "total_energy_Ha": 45.44049162127983,
+        "exchange_energy_Ha": 79.0588045218726
+      },
+      "wins": {
+        "total_energy_Ha": 7,
+        "exchange_energy_Ha": 4
+      }
+    },
+    "validation": {
+      "requested": 7,
+      "accepted": 5,
+      "hf_scored": 3,
+      "comparable_pbex": 2,
+      "model_mae_mha": {
+        "total_energy_Ha": 9.875443157030853,
+        "exchange_energy_Ha": 8.751877539326417
+      },
+      "pair_model_mae_mha": {
+        "total_energy_Ha": 12.881120246253985,
+        "exchange_energy_Ha": 12.973727723561757
+      },
+      "pair_pbex_mae_mha": {
+        "total_energy_Ha": 31.660330018709715,
+        "exchange_energy_Ha": 33.416504195244336
+      },
+      "wins": {
+        "total_energy_Ha": 2,
+        "exchange_energy_Ha": 2
+      }
+    }
+  },
+  "source_sha256": {
+    "experiments/w16v/w16.39v/provenance/completed_20261208/00_He.json": "36aee4f3a0a3dff7b0a1044a8d750ae8ee2a3de01d45cea2145b8129de0217f7",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/00_He/report.json": "42b21bcbf03b7bc07f55efade5b6c63567d9d8326402ade973dac0408ea29c21",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/01_Ne.json": "c5d1a94265c12d199e3aa2e7437d9302568f1ef1d0f894fb06c94ba814eab8cd",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/01_Ne/report.json": "fc6d4e3c66fe1b24fbb51231ff8906cc0e2e116b5158b3004081aa1631fa1e13",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/02_Mg.json": "623342126dbe8fbf3ba6e3ae42626f5cd28e7a7c00a33f13c8497b23c99a83d7",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/02_Mg/report.json": "3234840b298a8ef96d5a0894fe8e70d771cde69bf6a5ddf5cb23593a5398c80b",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/03_Zn.json": "1ebc44b542491e4132bf2d571d174407dd02683de5e610f77b48ce24931ab980",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/03_Zn/report.json": "c6d80a029b3f29f1346e69ae76bf641b8336856fca287e4f8ac641bb9be9bba2",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/04_Kr.json": "c3406a826bd53826027042cb4e3ceec7b72f6e7aee50e95162d9e39c27522476",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/04_Kr/report.json": "c9f4aa67739331163a5c3ae583c656f8cdeadea2dd118af842b6f1bc70cf92ec",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/05_Cd.json": "9dd32990250d06c0404a3fedd8e563af599cce230bd1623c703de349c1a6a5ed",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/05_Cd/report.json": "f138d790411e13d5d217256d41b95f347e66c36b368eac8a2741b02ed300bb45",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/06_Hg.json": "6d35c5bbebd72f1a17fa7bd2a411d0a6ca3a08b69508a71e948e8342f167f3a1",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/06_Hg/report.json": "bf2b53e994e3920415befc1ceaafaa8eec527edbcb02865cc1d25d75ccff5561",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/07_Be.json": "15d25f603665987a45a2accab06e4da5925b14fb0fa1cc9daa3d53e6221415d0",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/07_Be/report.json": "9ef28fce3d1bce3dea4f4756c407bbd5c3992b671143977588b5be30dc5f24e6",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/PBEx_00_Be.json": "1ca0c6089d98e942a67d1ba6c362365b77bde88c42631ffce111ee33d2ee4a61",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/08_Ar.json": "45a443d0e5746080290a18fd0388593c13285c4b738d88a5416a4a9496b9001e",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/08_Ar/report.json": "b777c1f8b55e66e2af68aa7261d189e795fe8a9e1bb2776edaf19e1490307ea4",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/10_Sr.json": "9197e42744f0899f685e8437e4b7be7fcb4e152764dc7397aa072ca1630044fc",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/10_Sr/report.json": "5f7504957291914c8280f0a7bb0ebd0dd47c300f254d7d027d54ff9738feb1ab",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/11_Pd.json": "ed7440f0ad5b0c33b79bca071bcfcf753c9c2756c86cc2770b8bfe573c91a2d7",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/11_Pd/report.json": "bdc803f6589babf1c7a247d2560e56810f0410edbc8032f231ac8d3d3f0b8c24",
+    "experiments/w16v/w16.39v/provenance/predicted14_7526051_final_20261208/Pd_endpoint_diagnostic.json": "2e4127ad83fd5ce2fac72c90aa045b2661148a2573c5fd86076873b30c1d05c8",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/12_Xe.json": "73e2dd0349d3683646c478be51057eb940c0f16ae3e24f392bd821316cc882a4",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/12_Xe/report.json": "37c9c64983815863d01c2fcd72e8756f087a2edb07736b0c3f0817f0449885c9",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/PBEx_03_Xe.json": "875d355550c93b48a9486303f77681602405e05636cd548bff6b2d39bcf4039f",
+    "experiments/w16v/w16.39v/provenance/completed_20261208/13_Ba.json": "c1b0040418125a0d7018c248709c2d21a437894ae97e96b12af3fd6dc5008964",
+    "/home/hice1/dfranco32/scratch/wdft_rdbdm/experiments/w16v/w16.39v/runs/predicted14_7526051/13_Ba/report.json": "af403df3ce47f940da033ab02584abd7a4b3400821fac291fa1d5287515203b9",
+    "experiments/w16v/w16.39v/provenance/scheduler_7526051_20261208.json": "03dd5c58b93f82e3075cfa850ce556fb4437fc578ce2032818400485beedfb8d",
+    "experiments/w16v/w16.39v/collect_replay.py": "eee18c722f13187c061dae8f2337c74e5cff7bf50576189962aa600e9d809205",
+    "experiments/w16v/w16.39v/provenance/manifest_20261203.json": "b8bfefcf605ff82a7c2ae002759798d7cf867596080f70daaec486a5d92d7873"
+  }
+}

@@ -1,0 +1,102 @@
+\section{Error analysis, scope, and remaining tests}\label{sec:discussion}
+
+\subsection{Separating exchange approximation and orbital relaxation}
+
+Total-energy and exchange-error rankings need not coincide because the
+orbitals relax under each functional. Evaluating the HF total-energy
+expression on model orbitals gives the exact algebraic decomposition
+\begin{align}
+ \Delta E^{\mathrm{HF}}&=\delta_{\mathrm{func}}+\delta_{\mathrm{orb}},\\
+ \delta_{\mathrm{func}}&=E_x^m[n_m]-E_x^{\mathrm F}[\Phi_m],\\
+ \delta_{\mathrm{orb}}&=E_{\mathrm{HF}}[\Phi_m]
+                            -E_{\mathrm{HF}}[\Phi_{\mathrm{HF}}].
+ \label{eq:decomposition}
+\end{align}
+The non-exchange terms coincide when evaluated on the same orbitals and
+under the same physical and numerical conventions. In contrast,
+\begin{equation}
+ \Delta X^{\mathrm{HF}}=\delta_{\mathrm{func}}
+       +E_x^{\mathrm F}[\Phi_m]-E_x^{\mathrm F}[\Phi_{\mathrm{HF}}].
+\end{equation}
+The second terms differ, and signed contributions can cancel. With identical
+variational constraints and a true HF minimum, $\delta_{\mathrm{orb}}\geq0$;
+occupation conventions, metastability, and numerical errors must be checked
+before applying this sign as a diagnostic. The total-versus-exchange tradeoffs
+observed for Zn, Cd, and Hg motivate this decomposition. Matched same-orbital
+Fock evaluations are required to measure its terms; we do not assign them
+values from independent-HF exchange differences alone.
+
+\subsection{Locality and configuration dependence}
+
+The global embedding gives a transparent route to interaction between
+otherwise separated density fragments. For fragments $A$ and $B$ whose
+descriptor neighborhoods do not overlap, and above the mass floor,
+\begin{align}
+ \bz[n_A+n_B]&=\frac{H_A\bz[n_A]+H_B\bz[n_B]}{H_A+H_B},\\
+ H_A&=\int h(n_A)\,\dd^3r.
+\end{align}
+Distinct fragments therefore share coefficients that generally differ from
+their isolated values. Identical-fragment replication can preserve the
+embedding while chemically different fragments expose this coupling.
+Smooth low-density weighting reduces a tail response but does not localize
+the global average. Finite-window conditioning is a possible extension;
+its retrained accuracy and fragment-additivity performance have not been
+established by the present calculations. Configuration metadata introduces
+a separate limitation: the atomic predictor does not define a unique
+extension to a general multi-atom system.
+
+\subsection{Evidence needed for broader claims}
+
+The current results establish explicit fitted representations, derivative
+consistency, and self-consistent behavior for the specified atomic protocols.
+They leave three principal attribution questions open. First, comparing
+$\alpha=1$, a single training-calibrated scalar, and the frozen configuration
+predictor would isolate the value of configuration-dependent calibration.
+Second, independently trained fixed-coefficient and density-conditioned
+models would measure the contribution of term conditioning. Third, matched
+energy-only and energy-plus-response fits would isolate the response target.
+These comparisons require consistent derivatives in every arm. Switching
+off an embedding after training measures sensitivity of that checkpoint,
+which is a different question from comparing separately trained models.
+
+Further transfer assessment requires the missing 3D reference/control pairs
+and configurations untouched by model selection. The present evidence does
+not cover open or half-filled shells, molecular bonding, or solids. Fixed
+descriptor radii do not enforce coordinate scaling, and self-interaction
+cancellation and the asymptotic exchange potential are not imposed. Broader
+exchange-only baselines and spin-resolved references remain additional
+requirements for extending the scope. Finally, very small calibrated training
+total-energy differences can lie below unresolved reference, mesh, or box
+uncertainty. Their interpretation requires numerical refinement with the
+amplitude held fixed, together with component and density/orbital diagnostics.
+
+\section{Conclusions}\label{sec:conclusions}
+
+We construct an explicit 4,320-term wavelet exchange equation and a
+density-conditioned Pad\'e model with a complete nonlocal functional
+derivative. The wavelet expression achieves integrated training exchange
+MAE $7.93\times10^{-5}$ mHa; regularization and development comparisons
+identify the direct HSMP20 Pad\'e model as the retained atomic model in the
+tested protocols. Its frozen radial parent reduces development independent-HF
+total-energy MAE from $42.86$ to $12.76$ mHa, improving all seven
+development atoms.
+
+The deployed 3D model separates density-dependent term coefficients from
+a configuration-predicted amplitude that remains fixed during SCF. The
+frozen predictor gives training total-energy MAE $0.238$ mHa and improves
+both currently complete development comparisons. Exchange regressions,
+incomplete reference coverage, and measured runtime overhead show why
+total-energy accuracy must be assessed alongside component errors and
+numerical acceptance. The resulting framework supplies explicit equations,
+exported parameters, and traceable radial-to-3D evidence for further tests of
+conditioning, supervision, and atomic transfer.
+
+\section*{Data and code availability}
+
+The manuscript evidence includes machine-readable tables, figure-generation
+code, the exported wavelet coefficients, the HSMP20 parent parameter file,
+and the frozen configuration predictor. Source reports and audits are
+identified by complete SHA-256 checksums in the accompanying provenance
+manifest. The manuscript figures reproduce archived results; no new fit or
+SCF calculation was performed to prepare them. A public archival identifier
+has not yet been assigned.

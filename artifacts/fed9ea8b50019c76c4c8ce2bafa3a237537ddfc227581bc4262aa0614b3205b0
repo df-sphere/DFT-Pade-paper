@@ -1,0 +1,6 @@
+Predictor,Training alpha MAE,Withheld-atom selection alpha MAE
+Previous linear (w16.37v),0.463792749,0.466787068
+Quadratic ridge,0.229404406,0.715061595
+Kernel ridge,0.004396275,0.233165582
+Extreme learning machine,0.107410842,0.438210961
+Neural network,0.017607221,0.421055582

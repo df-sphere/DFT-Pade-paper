@@ -1,0 +1,51 @@
+{
+  "dossier_sha256": "84dab551fd0ed3884a7c0f1a79f7c5097493e213f89927433bc223c6f4124f03",
+  "scope": "Archived results through 2026-12-08; no scientific runs performed for this manuscript.",
+  "sources": {
+    "functional_expressions/w13.4v/model.json": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/functional_expressions/w13.4v/model.json",
+      "sha256": "c9ada2c2777652dab34275d62f3ffe0c77f8691412adcb97e64413390e85f859",
+      "bytes": 172131
+    },
+    "experiments/w16v/w16.15v/provenance/saved_score_6936674/energy_oep.json": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.15v/provenance/saved_score_6936674/energy_oep.json",
+      "sha256": "185f9bed7c20cebd7070ba9168f1fc9881d3f06df6f3b7f20dfaa629de02fde6",
+      "bytes": 500790
+    },
+    "experiments/w16v/w16.15v/provenance/saved_score_6936674/report.json": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.15v/provenance/saved_score_6936674/report.json",
+      "sha256": "c480e2f5138080acee9bd296ba8ea3f7dde5c42fad347317c1f26c28ab098e3b",
+      "bytes": 78588
+    },
+    "experiments/w16v/w16.15v/provenance/ridge_6937444/report.json": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.15v/provenance/ridge_6937444/report.json",
+      "sha256": "405bbcf6f2d6578e6d2010adc1a9b371a73873dcf807c62464da3006edf157b5",
+      "bytes": 282193
+    },
+    "documents/results_paper/source_reports/S3.json": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/documents/results_paper/source_reports/S3.json",
+      "sha256": "c0e9506def84718811653e944da377674783eefd26601c5e334938e6b091269e",
+      "bytes": 482418
+    },
+    "experiments/w16v/w16.38v/provenance/kernel_candidate.json": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/provenance/kernel_candidate.json",
+      "sha256": "912ed05e3936756d3af787d48b8a56c1218072290e0b07f9996d5e991979a891",
+      "bytes": 14730
+    },
+    "experiments/w16v/w16.38v/provenance/audit_7524895.json": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.38v/provenance/audit_7524895.json",
+      "sha256": "317f75d293a3a9ce864e14da6786a3aa4f1612a58a0d3375e71e76b561aa13cf",
+      "bytes": 103470
+    },
+    "experiments/w16v/w16.39v/provenance/completed_20261208/summary.json": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.39v/provenance/completed_20261208/summary.json",
+      "sha256": "fa227202611a27d45cdf1af197d359d6baf9b58110fc1e8f888e95d95a8fada6",
+      "bytes": 34148
+    },
+    "experiments/w16v/w16.40v/provenance/completed_20261208/summary.json": {
+      "path": "/home/hice1/dfranco32/amrnd/rnd/wdft/wavelet-dft/wdft_rdbdm/experiments/w16v/w16.40v/provenance/completed_20261208/summary.json",
+      "sha256": "a0e2033fc7f2e1f530f6a85e5af5475048d7372e9748094347c98f8ae987c405",
+      "bytes": 3167
+    }
+  }
+}

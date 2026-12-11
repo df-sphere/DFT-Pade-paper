@@ -1,0 +1,119 @@
+\begingroup\setlength{\unitlength}{1bp}\normalfont
+\begin{picture}(500,319)
+\put(278.00,306.00){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(288.00,308.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont PBEx}}}
+\put(353.00,306.00){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(363.00,308.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{8}{9}\selectfont HSMP20, alpha = 1}}}
+\put(42.00,308.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont Radial parent benchmark}}}
+\put(42.00,282.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont  (a) Absolute total-energy error (mHa)}}}
+\put(42.00,191.58){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,191.58){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.01}}}
+\put(42.00,207.98){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,207.98){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 0.1}}}
+\put(42.00,224.38){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,224.38){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,240.78){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,240.78){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 10}}}
+\put(42.00,257.18){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,257.18){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 100}}}
+\put(42.00,183.00){\pc{ink}{\rule{450.00bp}{0.55bp}}}
+\put(267.00,183.00){\pc{gray}{\rule{0.55bp}{82.00bp}}}
+\put(154.50,269.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN}}}
+\put(379.50,269.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Development}}}
+\put(53.07,244.00){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(59.07,189.02){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(58.07,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont He}}}
+\put(85.21,252.84){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(91.21,226.10){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(90.21,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ne}}}
+\put(117.36,255.33){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(123.36,226.82){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(122.36,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Mg}}}
+\put(149.50,229.40){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(155.50,231.80){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(154.50,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Zn}}}
+\put(181.64,246.94){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(187.64,223.91){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(186.64,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Kr}}}
+\put(213.79,239.60){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(219.79,241.88){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(218.79,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Cd}}}
+\put(245.93,251.06){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(251.93,218.89){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(250.93,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Hg}}}
+\put(278.07,249.07){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(284.07,236.45){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(283.07,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Be}}}
+\put(310.21,251.45){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(316.21,238.92){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(315.21,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ar}}}
+\put(342.36,252.73){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(348.36,244.97){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(347.36,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ca}}}
+\put(374.50,251.00){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(380.50,243.43){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(379.50,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Sr}}}
+\put(406.64,243.17){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(412.64,241.55){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(411.64,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Pd}}}
+\put(438.79,243.79){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(444.79,241.08){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(443.79,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Xe}}}
+\put(470.93,247.28){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(476.93,211.63){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(475.93,171.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ba}}}
+\put(42.00,147.00){\makebox(0,0)[l]{\pc{ink}{\fontsize{9}{10}\selectfont  (b) Absolute exchange-energy error (mHa)}}}
+\put(42.00,52.83){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,52.83){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 1}}}
+\put(42.00,83.98){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,83.98){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 10}}}
+\put(42.00,115.14){\pc{grid}{\rule{450.00bp}{0.35bp}}}
+\put(35.00,115.14){\makebox(0,0)[r]{\pc{ink}{\fontsize{8}{9}\selectfont 100}}}
+\put(42.00,48.00){\pc{ink}{\rule{450.00bp}{0.55bp}}}
+\put(267.00,48.00){\pc{gray}{\rule{0.55bp}{82.00bp}}}
+\put(154.50,134.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont TRAIN}}}
+\put(379.50,134.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Development}}}
+\put(53.07,99.39){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(59.07,56.39){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(58.07,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont He}}}
+\put(85.21,115.99){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(91.21,83.65){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(90.21,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ne}}}
+\put(117.36,114.52){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(123.36,80.33){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(122.36,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Mg}}}
+\put(149.50,114.38){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(155.50,87.80){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(154.50,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Zn}}}
+\put(181.64,101.92){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(187.64,59.95){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(186.64,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Kr}}}
+\put(213.79,110.85){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(219.79,84.71){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(218.79,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Cd}}}
+\put(245.93,86.12){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(251.93,86.05){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(250.93,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Hg}}}
+\put(278.07,100.91){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(284.07,75.14){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(283.07,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Be}}}
+\put(310.21,110.36){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(316.21,80.85){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(315.21,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ar}}}
+\put(342.36,109.29){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(348.36,85.28){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(347.36,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ca}}}
+\put(374.50,105.17){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(380.50,75.81){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(379.50,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Sr}}}
+\put(406.64,115.86){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(412.64,100.20){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(411.64,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Pd}}}
+\put(438.79,95.34){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(444.79,82.33){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(443.79,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Xe}}}
+\put(470.93,95.58){\pc{gray}{\linethickness{0.7bp}\framebox(4.00,4.00){}}}
+\put(476.93,84.72){\pc{blue}{\rule{4.00bp}{4.00bp}}}
+\put(475.93,36.00){\makebox(0,0)[c]{\pc{ink}{\fontsize{8}{9}\selectfont Ba}}}
+\put(267.00,13.00){\makebox(0,0)[c]{\pc{gray}{\fontsize{8}{9}\selectfont Independent-HF references; each method at its own self-consistent state}}}
+\end{picture}\endgroup
