@@ -1,0 +1,602 @@
+% Publication manuscript prepared from FINAL_PAPER.txt; evidence through 2026-12-08.
+% Generated single-file source: publication_assets/build_manuscript.py.
+\documentclass[aps,prb,reprint,amsmath,amssymb,showkeys]{revtex4-2}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+% Driver-native color keeps the vector figures self-contained in the cached compiler.
+\def\pcink{0.13333 0.17255 0.21961}
+\def\pcblue{0.12941 0.40000 0.67451}
+\def\pcorange{0.70196 0.35686 0.08627}
+\def\pcteal{0.08627 0.49020 0.55294}
+\def\pcgray{0.45098 0.48235 0.51765}
+\def\pcgrid{0.86275 0.88627 0.90980}
+\def\pclight{0.95294 0.96471 0.97255}
+\newcommand{\pc}[2]{{\special{color push rgb \csname pc#1\endcsname}#2\special{color pop}}}
+\setlength{\emergencystretch}{2em}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\br}{\mathbf r}
+\newcommand{\bu}{\mathbf u}
+\newcommand{\bz}{\mathbf z}
+\newcommand{\bx}{\mathbf x}
+\newcommand{\Ex}{E_{\mathrm{x}}}
+\newcommand{\vx}{v_{\mathrm{x}}}
+\begin{document}
+\title{Density-conditioned Pad\'e exchange models for self-consistent pseudopotential atoms}
+\author{[Authors and affiliations to be confirmed]}
+\begin{abstract}
+An explicit exchange-energy representation must provide both accurate integrated
+energies and a usable potential under self-consistent density relaxation. We
+investigate finite wavelet expansions and density-conditioned Pad\'e models for
+closed-subshell pseudopotential atoms. A 4,320-term wavelet expansion with fixed
+basis functions and exported amplitudes reproduces training exchange energies
+with a mean absolute error of $7.93\times10^{-5}$ mHa. Development comparisons
+favor a direct density-moment representation coupled to a bounded, pole-free
+rational correction to PBE exchange. Two embedding levels control this
+correction: a separate neural embedding for each numerator term adapts its
+coefficient to the density, while a configuration embedding predicts the
+overall correction amplitude $\alpha$. The potential follows from the
+complete functional derivative. Training combines integrated Fock exchange
+energies and optimized-effective-potential responses. On seven radial development
+atoms, the frozen twenty-component parent reduces independent-Hartree--Fock
+total-energy MAE from $42.86$ to $12.76$ mHa. A separate configuration-based
+predictor sets the correction amplitude before three-dimensional SCF, reducing
+the training-configuration total-energy MAE from $45.44$ to $0.238$ mHa. Both
+currently complete three-dimensional development comparisons improve, while
+reference and control gaps limit broader assessment. Exchange regressions and
+measured runtime overhead identify remaining tradeoffs. The results establish
+an explicit wavelet fit and a self-consistent atomic modeling framework while
+separating representation, density conditioning, and configuration calibration.
+\end{abstract}
+\keywords{exchange functional; density functional theory; nonlocal descriptors;
+Pad\'e approximation; wavelet expansion; optimized effective potential}
+\maketitle
+\raggedbottom
+
+\section{Introduction}\label{sec:intro}
+
+Density functional theory reduces the electronic ground-state problem to a
+variational problem in the density, with the Kohn--Sham construction providing
+an auxiliary orbital description~\cite{hk,ks}. An approximate exchange functional
+enters this calculation twice: its value contributes to the total energy, and
+its density derivative determines the local potential. A useful learned
+representation must therefore be assessed as an energy model and as a component
+of the self-consistent equations.
+
+Nonlocal density features extend the information available to a learned
+functional beyond semilocal variables. CIDER combines such features with exact
+constraints and demonstrates their use in learned exchange~\cite{cider22,cider24}.
+Physics can also enter through the training computation: differentiating
+Kohn--Sham iterations has been used to regularize learned functionals~\cite{ksreg}.
+These approaches motivate examining representation, physical supervision, and
+deployment together. Here we use energy and potential-response targets on saved
+states, followed by self-consistent evaluation and a separate scalar
+calibration; parent-model training does not differentiate an SCF trajectory.
+
+Our initial representation used localized oscillatory functions in descriptor
+space, motivated by the multiscale approximation properties of
+wavelets~\cite{wavelets}. This route yields a finite, exported exchange equation
+with 4,320 fitted amplitudes. It also motivates comparing learned projections
+with direct density descriptors in a compact rational model. In the tested
+atomic protocols, the retained direct-descriptor Pad\'e model provides the
+stronger development performance. We report the explicit wavelet fit as a
+representation result and the direct Pad\'e model as the deployed model, with
+their different training and evaluation settings stated explicitly.
+
+The deployed construction combines multiscale density moments with a bounded
+correction to Perdew--Burke--Ernzerhof exchange (PBEx)~\cite{pbe}. We use two
+levels of embedding. At the term level, every numerator monomial has its own
+neural embedding, which maps shared density statistics to an individual
+coefficient shift. These embeddings adjust the relative contributions of the
+polynomial terms as the SCF density changes. At the configuration level, a
+separate kernel embedding of atomic number and explicit pseudopotential
+electron count predicts one scalar $\alpha$, which scales the entire Pad\'e
+correction and remains fixed during SCF. Figure~\ref{fig:architecture} shows
+both levels. The resulting calibrated energy is $E_x[n;c]$, where $c$
+denotes configuration metadata.
+
+We assess this construction through saved-state fitting, a complete fourteen-atom
+radial parent benchmark, and three-dimensional deployment in SPARC~\cite{sparc}.
+The presentation connects each mathematical property to its implementation or
+numerical evidence, and each accuracy claim to a specified comparison. The
+HSMP--SIMPLE descriptor comparison, projection alternatives, and recorded
+loss-normalization experiment provide additional information about the tested
+models. The scope is exchange-only, closed-shell or closed-subshell
+pseudopotential atoms; transfer beyond this setting remains an empirical
+question.
+
+@@FIG_ARCH@@
+
+\section{Physical setting and explicit exchange representations}\label{sec:setting}
+
+\subsection{Pseudopotential Hamiltonian and reference quantities}
+
+We use atomic units. The explicit-electron density and one-electron operator are
+\begin{align}
+ n(\br)&=\sum_a f_a|\psi_a(\br)|^2,\\
+ \widehat H&=-\tfrac12\nabla^2+V_{\mathrm{PSP}}^{\mathrm{loc}}
+ +\widehat V_{\mathrm{PSP}}^{\mathrm{nl}}+v_{\mathrm H}[n]+\vx[n],
+ \label{eq:hamiltonian}
+\end{align}
+where $f_a$ denotes occupation. The exchange-only total energy is
+\begin{equation}
+ E_{\mathrm{tot}}=T_s+E_{\mathrm{PSP}}+E_{\mathrm H}+\Ex+E_{\mathrm{ion}},
+ \label{eq:total}
+\end{equation}
+with $T_s=\sum_a f_a\langle\psi_a|-\nabla^2/2|\psi_a\rangle$ and
+$E_{\mathrm H}=\frac12\int n(\br)v_{\mathrm H}(\br)\,\dd^3r$.
+The pseudopotential contribution includes its local and nonlocal projector
+parts. $E_{\mathrm{ion}}$ denotes the common ionic/reference convention of the
+solver. Correlation is excluded throughout. Matched comparisons use the same
+pseudopotential, electron count, occupations, relativistic convention, and
+discretization; $E_{\mathrm{tot}}$ is not an uncorrected sum of eigenvalues.
+
+For spin-resolved one-particle density matrices
+$\gamma_s(\br,\br')=\sum_a f_{as}\psi_{as}(\br)\psi_{as}^*(\br')$,
+Fock exchange is
+\begin{equation}
+ E_x^{\mathrm F}[\Phi]=-\frac12\sum_s\iint
+ \frac{|\gamma_s(\br,\br')|^2}{|\br-\br'|}\,\dd^3r\,\dd^3r'.
+ \label{eq:fock}
+\end{equation}
+It supplies integrated exchange targets and same-orbital diagnostics. The
+optimized effective potential (OEP) supplies a local potential reference for
+the orbital-dependent exchange problem~\cite{oep}. OEP and independent Hartree--Fock (HF)
+optimize different classes of effective operators and need not yield identical
+orbitals or energies. An exchange-hole energy-density convention likewise does
+not define a unique pointwise energy target. Our selected loss uses integrated
+energies and projected potential responses.
+
+Discrete exchange energies and potentials obey
+\begin{equation}
+ \Ex=\sum_i w_i e_x(i),\qquad v_x(i)=\frac{1}{w_i}\frac{\partial\Ex}{\partial n_i}.
+ \label{eq:discrete}
+\end{equation}
+Here $e_x$ is energy per volume. On the Cartesian grid,
+$w_i=\Delta x\Delta y\Delta z$; for spherical radial quadrature,
+$w_i=4\pi r_i^2w_i^{(r)}$. Radial calculations represent spherical
+three-dimensional atoms on a one-dimensional radial grid.
+
+\subsection{A finite explicit wavelet expansion}\label{sec:wavelet}
+
+Classical wavelet constructions resolve functions through localized scales
+and positions~\cite{wavelets}. We use a Gaussian-windowed oscillatory dictionary
+in descriptor space. Its finite implementation is wavelet-inspired; completeness
+or orthogonality is not assumed. Let $\bu^W_i$ be a frozen transformation of
+standardized input descriptors and let $x_{ik}=u^W_{i,c_k}$ select channel $c_k$.
+The exported basis and exchange expression are
+\begin{align}
+ \Phi_k(i)&=\frac{\lambda_k x_{ik}^2}{1+\lambda_k x_{ik}^2}
+ \exp\!\left[-\frac{(x_{ik}-b_k)^2}{2s_k^2}\right]\nonumber\\
+ &\hspace{1.4em}\times\cos\!\left[\omega_k(x_{ik}-b_k)+\varphi_k\right],\\
+ e_W(i)&=e_{\mathrm{LDAx}}(n_i)
+ \left[1+\sum_{k=1}^{4320}a_k\Phi_k(i)\right],\\
+ E_W&=\sum_iw_ie_W(i).
+ \label{eq:wavelet}
+\end{align}
+The transform, channels, centers $b_k$, widths $s_k$, frequencies $\omega_k$,
+phases $\varphi_k$, and gate parameters $\lambda_k$ are fixed. Only the scalar
+amplitudes $a_k$ are fitted. Evaluation uses the exported basis and amplitudes
+directly, without an amplitude-predicting network. The basis originates in an
+earlier neural model, so the coefficient-only fit retains that provenance.
+No Pad\'e distillation follows this particular fit.
+
+For a fixed basis, both the integrated energy and its density derivative are
+linear in $\mathbf a$. For atom $A$,
+\begin{align}
+ E_W[n_A]&=E_{\mathrm{LDAx}}[n_A]
+       +\sum_k M^E_{Ak}a_k,\\
+ M^E_{Ak}&=\sum_iw_i e_{\mathrm{LDAx}}(n_{Ai})\Phi_k(i),\\
+ C_Av_W&=C_Av_{\mathrm{LDAx}}+M^v_A\mathbf a.
+\end{align}
+$M^v_A$ contains the projected full derivative of each integrated basis
+contribution. Stacking normalized energy and response rows gives the bounded
+ridge problem
+\begin{equation}
+ \min_{|a_k|\leq0.5}\left\|M\mathbf a-\mathbf b\right\|^2
+             +\lambda_{\mathrm r}\|\mathbf a\|^2.
+ \label{eq:waveletfit}
+\end{equation}
+The 1,264 data rows constrain 4,320 amplitudes before ridge rows are appended.
+All 1,596 spatial quadrature points per atom contribute, but they do not
+constitute independent pointwise energy labels. The dense bounded solve uses
+the augmented system $[M;\sqrt{\lambda_{\mathrm r}}I]$ and target
+$[\mathbf b;0]$. Its row normalization matches the energy/response objective
+in Sec.~\ref{sec:training}. We compare $\lambda_{\mathrm r}=10^{-8}$ with a
+recorded training-holdout-selected value of $0.01$.
+
+\section{Density-conditioned Pad\'e model}\label{sec:model}
+
+\subsection{Multiscale moments and frozen preprocessing}
+
+For displacement $\mathbf a$, radius $R$, and $V_R=4\pi R^3/3$, define
+\begin{equation}
+ \langle f\rangle_R(\br)=V_R^{-1}\int_{|\mathbf a|\leq R}
+       f(\mathbf a/R)n(\br+\mathbf a)\,\dd^3a.
+\end{equation}
+We denote the multiscale density-moment bank by HSMP. It uses the rotational invariants
+\begin{align}
+ M_R&=\langle1\rangle_R,\qquad \mathbf d_R=\langle\mathbf y\rangle_R,\nonumber\\
+ Q_R&=\langle3\mathbf y\mathbf y^{\mathrm T}-|\mathbf y|^2I\rangle_R,\\
+ S_{1,R}&=\mathbf d_R\cdot\mathbf d_R,\qquad S_{2,R}=Q_R:Q_R,
+ \label{eq:hsmp}
+\end{align}
+where $\mathbf y=\mathbf a/R$. The six radii
+$R=(0.5,1,1.5,2,2.5,3)$ bohr supply eighteen neighborhood invariants.
+Together with $n$ and $\sigma=|\nabla n|^2$, they form twenty raw inputs.
+Radial evaluation integrates full spherical neighborhoods. Fixed physical
+radii do not impose exact uniform coordinate scaling.
+
+The frozen principal-component transformation is
+\begin{equation}
+ u_k=\sum_a A_{ka}\left(\frac{x_a-\mu_a}{s_a}-c_a\right).
+ \label{eq:pca}
+\end{equation}
+Feature means and scales, PCA centering, and covariance eigenvectors use only
+training inputs. Covariance uses equal point weights rather than quadrature
+weights; stored raw-feature scales below $10^{-6}$ are replaced by unity in
+the parent preprocessing. HSMP20 retains all twenty components and is therefore
+a rotation/scaling, whereas HSMP6 compresses the same twenty raw inputs to six.
+The deployed parent uses no wavelet projection or teacher stage.
+
+\subsection{Term embeddings: one network per numerator coefficient}
+
+We use regularized local factors
+\begin{align}
+ D_n&=4(3\pi^2)^{2/3}(n+\epsilon)^{8/3},\quad
+ t=\frac{\sigma}{\sigma+D_n},\\
+ e_{\mathrm{LDAx}}&=-\frac34(3/\pi)^{1/3}n(n+\epsilon)^{1/3},\\
+ F_{\mathrm{PBE}}&=1+
+ \frac{\kappa\mu_{\mathrm{PBE}}\sigma}{\kappa D_n+\mu_{\mathrm{PBE}}\sigma},
+ \label{eq:local}
+\end{align}
+with $\epsilon=10^{-18}$ in density units, $\kappa=0.804$, and
+$\mu_{\mathrm{PBE}}=0.2195149727645171$. Two density statistics provide
+whole-atom context,
+\begin{equation}
+ z_a[n]=\frac{\sum_i w_i h(n_i)t_i^a}{\max(\sum_i w_i h(n_i),10^{-30})},
+ \qquad a=1,2.
+ \label{eq:embedding}
+\end{equation}
+The radial training form has $h(n)=n$. The deployed 3D form uses
+$h(n)=n^3/(n^2+\rho_0^2)$, with
+$\rho_0=10^{-12}$ electrons/bohr$^3$, to reduce low-density embedding responses.
+This is a documented change to the functional while retaining the learned
+parameter artifact; its numerical evidence is reported in Sec.~\ref{sec:numerical}.
+
+At SCF evaluation $k$, the average can be written explicitly as
+\begin{equation}
+ \begin{aligned}
+ M^{(k)}&=\sum_iw_i h(n_i^{(k)}),\\
+ \pi_i^{(k)}&=\frac{w_i h(n_i^{(k)})}{M^{(k)}},\\
+ z_1^{(k)}&=\sum_i\pi_i^{(k)}t_i^{(k)},\\
+ z_2^{(k)}&=\sum_i\pi_i^{(k)}(t_i^{(k)})^2,
+ \end{aligned}
+ \label{eq:scfaverages}
+\end{equation}
+for $M^{(k)}>10^{-30}$. These are density-weighted averages of the
+inhomogeneity variable $t$ and its square over the current computational
+domain. The cell-volume mean density $N_v/V$, with $V$ the cell volume,
+is not the network input. The current SCF density supplies $n_i^{(k)}$ and its gradient;
+the spatial sums are recomputed at each functional evaluation, without
+averaging over earlier iterations. Every point and every term network shares
+the resulting pair for that evaluation.
+
+For $N_g$ grid points, collect $(t_i,t_i^2)$ as the rows of an
+$N_g\times2$ matrix $T$ and the normalized weights as an $N_g\times1$
+column $\vec\pi$. Then $\bz=T^{\mathrm T}\vec\pi$ is $2\times1$.
+These spatial averages and weights are computed from the density; they have
+no fitted parameters.
+
+The first moment measures typical inhomogeneity in electron-containing
+regions; the second also encodes its spread, since the weighted variance is
+$z_2-z_1^2$. The bounded variable $t$ keeps both inputs dimensionless and
+between zero and one. Density weighting emphasizes occupied regions, while
+quadrature weights preserve the spatial-integral interpretation under grid
+refinement. The smooth 3D weight further suppresses vacuum contributions. These
+properties motivate a small whole-atom context vector; they do not establish
+that two moments are an optimal feature set.
+
+The first embedding level comprises one separately parameterized neural map
+for each numerator term. Every map receives the same two density statistics
+$\bz[n]=(z_1[n],z_2[n])^{\mathrm T}$ and contains four hidden units:
+\begin{align}
+ g_{jh}(\bz)&=\tanh\!\left(\sum_{a=1}^2B_{jha}z_a+b_{jh}\right),\\
+ \ell_j(\bz)&=\sum_{a=1}^2A^{\mathrm{emb}}_{ja}z_a
+              +\sum_{h=1}^4V_{jh}g_{jh}(\bz)+c_j,\\
+ p_j^{\mathrm{eff}}(\bz)&=p_j+0.25\tanh\ell_j(\bz).
+ \label{eq:coefficients}
+\end{align}
+Equivalently, each term has the matrix map
+\begin{equation}
+ \ell_j(\bz)=A_j^{\mathrm{emb}}\bz+
+ V_j\tanh(B_j\bz+\mathbf b_j)+c_j.
+ \label{eq:termmatrices}
+\end{equation}
+Table~\ref{tab:dimensions} gives every learned tensor shape. Each term has
+$2+8+4+4+1=19$ network parameters, including its direct linear path.
+All 231 HSMP20 or 28 HSMP6 numerator terms, including the constant, have
+separate weights. They train jointly with the Pad\'e coefficients through the
+energy and response loss. During SCF, learned weights stay fixed and outputs
+change through $\bz[n]$. Denominator coefficients are unconditioned.
+
+@@TAB_DIMENSIONS@@
+
+Within $\ell_j$, the inputs $z_1$ and $z_2$ multiply the learned weights
+$A^{\mathrm{emb}}_{ja}$ and $B_{jha}$. The resulting effective coefficient
+then multiplies its local monomial, $1$, $u_k$, or $u_ku_l$. Thus the shared
+global averages and the spatially varying polynomial factors have distinct
+roles in the term contribution.
+
+\subsection{Rational energy and stability construction}\label{sec:stability}
+
+For $K$ retained inputs, define
+\begin{align}
+ \vec\phi(\bu)&=[1,u_1,\ldots,u_K,\{u_ku_l\}_{k\leq l}],\\
+ P(\bu,\bz)&=\sum_jp_j^{\mathrm{eff}}(\bz)\phi_j(\bu),\\
+ R(\bu)&=q_0+\sum_{k=1}^Kq_ku_k,\\
+ Q(\bu)&=1+R(\bu)^2,\\
+ \delta F&=\tfrac12t\tanh(P/Q),\\
+ E_{\mathrm{parent}}[n]&=\sum_iw_i e_{\mathrm{LDAx}}(n_i)
+                       [F_{\mathrm{PBE}}(i)+\delta F_i].
+ \label{eq:parent}
+\end{align}
+HSMP20 contains 231 numerator coefficients, 21 denominator coefficients, and
+4,389 network parameters, for 4,641 learned parameters. HSMP6 has 28, 7,
+and 532, respectively, for 567. The squared affine denominator has $K+1$
+learned coefficients; it is not an independently parameterized quadratic form.
+
+The construction supplies explicit bounds,
+\begin{equation}
+ Q\geq1,\qquad |p_j^{\mathrm{eff}}-p_j|\leq0.25,\qquad
+ |\delta F|\leq\tfrac12t.
+ \label{eq:bounds}
+\end{equation}
+The positive denominator removes real poles, the outer saturation controls
+the enhancement correction, and $t=0$ removes that correction at zero gradient.
+These bounds constrain the energy representation; they do not bound every
+density derivative or certify SCF convergence. Table~\ref{tab:safeguards}
+separates the mathematical protections from their numerical roles.
+
+The smooth embedding weight has
+\begin{align}
+ h'(n)&=w_{\mathrm{tail}}+2w_{\mathrm{tail}}(1-w_{\mathrm{tail}}),\\
+ w_{\mathrm{tail}}&=\frac{n^2}{n^2+\rho_0^2}.
+\end{align}
+Both $h$ and $h'$ vanish as $n\to0$, whereas the original weight has
+$h'=1$. Above the normalization floor, the complete variation is
+\begin{align}
+ \dd z_a=\frac1M\sum_iw_i\bigl[&h'(n_i)(t_i^a-z_a)\dd n_i\nonumber\\
+             &+a h(n_i)t_i^{a-1}\dd t_i\bigr],
+ \label{eq:embeddingvariation}
+\end{align}
+where $M=\sum_iw_i h(n_i)$. The normalization derivative is essential.
+Smooth weighting modifies the
+energy and its consistent potential; it is not post-processing of $v_x$.
+
+@@TAB_SAFEGUARDS@@
+
+\subsection{Complete nonlocal functional derivative}\label{sec:derivative}
+
+Writing $E=\sum_iw_i f(n_i,\sigma_i,\bu_i,\bz)$, with partial derivatives
+holding the other arguments fixed, gives
+\begin{align}
+ v_x(k)={}&f_n(k)
+ +\frac1{w_k}\sum_iw_if_\sigma(i)\frac{\partial\sigma_i}{\partial n_k}
+ \nonumber\\
+ &+\frac1{w_k}\sum_{i,b}w_if_{u_b}(i)\frac{\partial u_{ib}}{\partial n_k}
+ \nonumber\\
+ &+\frac1{w_k}\sum_a\left[\sum_iw_if_{z_a}(i)\right]
+                          \frac{\partial z_a}{\partial n_k}.
+ \label{eq:chain}
+\end{align}
+Density and gradient entries inside $\bu$ and $\bz$ contribute through their
+own paths in addition to the direct local dependence. If $D_l$ is the discrete
+derivative operator in direction $l$, then
+$\partial\sigma_i/\partial n_k=2\sum_l(D_ln)_i(D_l)_{ik}$.
+For a moment $m=Ln$, reverse differentiation uses $L^{\mathrm T}$ after
+including the derivatives of squared invariants. Matching convolution adjoints
+and quadrature factors therefore enter the potential explicitly.
+
+For $s=P/Q$ and fixed calibration amplitude $\alpha$,
+\begin{align}
+ \dd s&=(Q\dd P-P\dd Q)/Q^2,\\
+ \dd(\alpha\delta F)&=\tfrac\alpha2
+       [\dd t\tanh s+t(1-\tanh^2s)\dd s].
+ \label{eq:variation}
+\end{align}
+The derivative also includes the LDA prefactor, PBEx, all monomials, and all
+coefficient networks. Finite differences test the complete integrated energy:
+\begin{equation}
+ \frac{E[n+\eta\delta n]-E[n-\eta\delta n]}{2\eta}
+ \simeq\sum_iw_iv_x(i)\delta n_i.
+ \label{eq:fd}
+\end{equation}
+Admissible perturbations conserve electron number and preserve nonnegative
+density. Agreement across perturbation sizes checks implementation consistency,
+independently of agreement with OEP or HF.
+
+\section{Training, configuration calibration, and evaluation}\label{sec:training}
+
+\subsection{Joint energy and potential-response supervision}
+
+For training atom $A$, let $E_A^{\mathrm{ref}}$ be integrated Fock exchange on
+the matched reference state and $C_A$ its saved number-conserving response
+projection, satisfying $C_A\mathbf1=0$. The parent objective is
+\begin{align}
+ L_E(A)&=\left[\frac{E_{\mathrm{parent}}[n_A]-E_A^{\mathrm{ref}}}
+                    {\max(|E_A^{\mathrm{ref}}|,1\,\mathrm{Ha})}\right]^2,\\
+ L_v(A)&=\frac{\|C_A(v_{\mathrm{parent}}-v_{\mathrm{OEP}})\|^2}
+                     {\max(\|C_Av_{\mathrm{OEP}}\|^2,0.01\,\mathrm{Ha}^2)},\\
+ L_{\mathrm{parent}}&=\frac17\sum_{A\in\mathrm{TRAIN}}
+                          [L_E(A)+0.01L_v(A)].
+ \label{eq:loss}
+\end{align}
+The response target constrains energy changes along specified small,
+charge-preserving density variations and is insensitive to an additive
+potential constant. Both terms train the Pad\'e and network parameters, with
+mixed density/parameter derivatives retained for the response term. The selected
+objective has zero pointwise energy-loss weight. Scaling, virial,
+self-interaction, and asymptotic-tail penalties are not additional active losses.
+
+All 1,596 radial points on each of seven training atoms contribute to a
+full-batch update. The radial grid extends to 29.25 bohr. The retained parent
+continues a 1,000-epoch Adam fit at learning rate $0.003$ with a further
+1,000 epochs at $0.0003$ and fresh optimizer moments. Initialization uses
+$p=0$, $q_0=0.2$, other $q_k=0$, and seed 23; hidden weights have random
+scale 0.2 and the remaining network parameters start at zero. Checkpoints are
+selected by training loss at ten-epoch intervals, with earliest-tie selection.
+The selected initial checkpoint is epoch 980 and the continuation endpoint is
+epoch 1,000. Neither PCA nor the wavelet basis is refitted in this continuation.
+
+For the wavelet solve, energy and response rows use the same denominators as
+Eq.~\eqref{eq:loss}, with response rows multiplied by $\sqrt{0.01}$ and all
+atom rows by $1/\sqrt7$. This makes Eq.~\eqref{eq:waveletfit} a normalized
+energy-plus-response fit rather than a sum of unweighted pointwise errors.
+
+\subsection{Configuration embedding for the correction amplitude}\label{sec:alpha}
+
+The second embedding level produces a single amplitude $\alpha(c)$ for the
+entire Pad\'e correction. It calibrates the frozen parent, including all of
+its term embeddings, against total energies:
+\begin{align}
+ E_x[n;c]&=E_{\mathrm{PBEx}}[n]\nonumber\\
+   &\quad+\alpha(c)\{E_{\mathrm{parent}}[n]-E_{\mathrm{PBEx}}[n]\},\\
+ v_x[n;c]&=v_{\mathrm{PBEx}}[n]\nonumber\\
+   &\quad+\alpha(c)\{v_{\mathrm{parent}}[n]-v_{\mathrm{PBEx}}[n]\}.
+ \label{eq:alpha}
+\end{align}
+Training labels $\alpha_A^*$ are the best recorded accepted scalar settings
+for minimizing $|E_{\mathrm{tot},A}(\alpha)-E_{\mathrm{tot},A}^{\mathrm{HF}}|$.
+They are recorded calibration outcomes, not certified global optima. The
+regression stage changes neither parent coefficients nor their networks.
+
+The configuration inputs are the atomic number $Z$ and the number $N_v$ of
+explicit electrons retained by the actual pseudopotential, including semicore
+electrons. They supply nuclear-charge and electron-partition information
+available before SCF. A two-input representation limits feature complexity
+for the seven calibration configurations. Natural logarithms compress the
+range across light and heavy atoms; training-only standardization gives both
+coordinates unit training variance in the kernel distance. These are design
+motivations; no feature ablation establishes this pair as optimal.
+
+For the frozen predictor, the actual standardized coordinates are
+\begin{align}
+ x_{c,1}&=\frac{\ln Z-2.9597975556}{1.1484404019},\\
+ x_{c,2}&=\frac{\ln N_v-2.3059731682}{0.7682219891}.
+ \label{eq:configurationinputs}
+\end{align}
+The means and population standard deviations use the seven training atoms.
+Table~\ref{tab:atoms} lists every $(Z,N_v)$ pair; for Ne, $(10,8)$ gives
+$\bx_c\simeq(-0.572265,-0.294878)$. Printed constants are rounded; runtime
+uses the exported full precision. With seven training centers, the selected
+predictor is
+\begin{align}
+ k_j(c)&=\exp[-\|\bx_c-\bx_j\|^2/(2\ell^2)],\quad \ell=0.5,\\
+ s(c)&=\sum_{j=1}^7\beta_j k_j(c),\\
+ \alpha(c)&=-1+3\operatorname{sigmoid}[\log2+s(c)].
+ \label{eq:kernel}
+\end{align}
+The seven kernel features form the configuration embedding $\mathbf k(c)$.
+Its learned readout $s(c)=\vec\beta^{\mathrm T}\mathbf k(c)$ sets $\alpha$.
+Here $\bx_c$ is $2\times1$; the frozen center matrix is $7\times2$;
+and $\mathbf k(c)$ and $\vec\beta$ are both $7\times1$. Only the seven
+entries of $\vec\beta$ are fitted readout coefficients. Centers are training
+configurations, normalization is estimated from training inputs, and kernel
+width and ridge strength are selected hyperparameters. No trainable neural
+hidden layer is used for this kernel predictor.
+The output lies in $(-1,2)$; a zero score yields $\alpha=1$. Negative values
+reverse the parent correction relative to PBEx. The embedding and readout
+are evaluated once before SCF. Their inputs $(Z,N_v)$ remain fixed, so
+$\partial\alpha/\partial n_i=0$ during the density variation. In contrast,
+the term embeddings respond through $\bz[n]$ and their derivatives contribute
+to the potential. The sigmoid supplies a bounded amplitude, not an uncertainty
+probability.
+
+The transformed targets and kernel-ridge solve are
+\begin{align}
+ y_A&=\log\frac{\alpha_A^*+1}{2-\alpha_A^*}-\log2,\\
+ L_\alpha&=\tfrac17\|K\vec\beta-\mathbf y\|^2
+                   +\lambda\vec\beta^{\mathrm T}K\vec\beta,\\
+ (K+7\lambda I)\vec\beta&=\mathbf y,\qquad\lambda=0.001.
+ \label{eq:kerneltraining}
+\end{align}
+In this solve, $K$ is $7\times7$ and $\mathbf y$ is $7\times1$;
+$K_{ab}=k_b(c_a)$ is computed from the standardized configurations.
+The kernel matrix entries are not independent learned parameters.
+Standardization and fitting exclude the withheld atom in each training-atom
+selection fold, where the diagonal increment is $6\lambda$. These folds
+select hyperparameters and do not constitute independent validation. The
+selected exported predictor is frozen for every 3D development calculation;
+development energy targets do not determine $\alpha$.
+
+Combining both levels gives
+\begin{align}
+ E_x[n;c]&=\sum_iw_i e_{\mathrm{LDAx}}(n_i)\Bigl[F_{\mathrm{PBE}}(i)\nonumber\\
+ &\hspace{5em}+\tfrac12\alpha(c)t_i\tanh S_i[n]\Bigr],\\
+ S_i[n]&=\frac{\sum_j[p_j+0.25\tanh\ell_j(\bz[n])]\phi_j(\bu_i)}{Q(\bu_i)}.
+ \label{eq:combined}
+\end{align}
+The two embedding levels therefore act at different positions in the same
+expression: $\ell_j(\bz[n])$ controls each numerator coefficient inside the
+rational function, and $\alpha(c)$ scales the full bounded correction outside
+it. Their training roles also differ: the term embeddings learn jointly from
+exchange energies and potential responses, while the configuration embedding
+and readout fit total-energy calibration amplitudes with the parent frozen.
+The calibrated correction bound is $|\alpha\delta F|\leq|\alpha|t/2\leq t$;
+the parent bound $t/2$ applies at $\alpha=1$. Because $c$ contains atomic
+and pseudopotential information, the complete model is explicitly
+configuration-conditioned.
+
+\subsection{Atomic partitions and numerical protocol}\label{sec:protocol}
+
+Table~\ref{tab:atoms} lists the training and development configurations. All
+are closed shells or closed subshells in their specified pseudopotentials.
+The development atoms have informed the broader research program and are
+reported as development validation throughout. No untouched test set is
+claimed. Independent-HF, own-orbital exchange, and OEP references retain their
+distinct roles.
+
+@@TAB_ATOMS@@
+
+The radial parent benchmark uses PBEx warm starts and no calibrated amplitude
+($\alpha=1$). Three-dimensional SPARC evaluations use cold starts, the smooth
+global embedding, and the frozen configuration predictor. Fast Fourier
+transforms implement moments and their adjoints. Shared transforms and private
+worker workspaces reduce runtime; energy/potential parity tests distinguish
+these implementation optimizations from a change to the functional.
+
+Accepted 3D endpoints pass the recorded finite-field, charge/occupation,
+derivative, and residual checks; the SCF residual threshold is $10^{-9}$.
+The boundary-density maximum must not exceed $10^{-12}$ electrons/bohr$^3$
+in the prescribed face band. This gate is a numerical acceptance criterion,
+not an energy-error bound. Model/HF/PBEx errors require compatible references
+and controls. Cold-start process times include initialization and output but
+exclude compilation, preflight, audits, and queueing. Historical PBEx times
+are identified separately from matched measurements.
+
+\subsection{Energy metrics and coverage}
+
+For converged model orbitals $\Phi_m$ and independent HF orbitals
+$\Phi_{\mathrm{HF}}$, define signed differences
+\begin{align}
+ \Delta X^{\mathrm{own}}&=E_x^m[n_m]-E_x^{\mathrm F}[\Phi_m],\\
+ \Delta E^{\mathrm{HF}}&=E_{\mathrm{tot}}^m[\Phi_m]
+                         -E_{\mathrm{tot}}^{\mathrm{HF}}[\Phi_{\mathrm{HF}}],\\
+ \Delta X^{\mathrm{HF}}&=E_x^m[n_m]-E_x^{\mathrm F}[\Phi_{\mathrm{HF}}].
+ \label{eq:metrics}
+\end{align}
+Tables report absolute errors and unweighted per-atom MAEs in mHa
+($1\,\mathrm{mHa}=10^{-3}$ Ha). Independent-HF total energy is the primary
+SCF accuracy measure; both exchange diagnostics retain information about
+component errors. Saved-state exchange errors use the supplied reference
+density/orbitals and are separate from all three SCF metrics. A resolved PBEx
+win requires an absolute-error decrease greater than $0.2$ mHa. Planned-set
+coverage, accepted endpoints, and comparable accuracy pairs are reported
+separately; missing or rejected values are not assigned zero error.
+
+@@RESULTS@@
+@@DISCUSSION@@
+@@APPENDIX@@
+@@BIBLIOGRAPHY@@
+\end{document}
